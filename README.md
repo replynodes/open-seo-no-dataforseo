@@ -2,7 +2,7 @@
 
 > **Unofficial fork of [OpenSEO](https://github.com/every-app/open-seo), maintained by [ReplyNodes](https://replynodes.com). Not affiliated with or endorsed by the OpenSEO team or DataForSEO.** Licensed MIT, with the original copyright notice kept in [LICENSE](LICENSE).
 >
-> **What's different:** AI Visibility / Prompt Tracking runs on your own OpenRouter key, so you can track ChatGPT, Gemini, Claude and Perplexity without a DataForSEO account or its $50 minimum top-up. See [docs/OPENROUTER_TRACKING.md](docs/OPENROUTER_TRACKING.md). Keyword research, backlinks and rank tracking still use DataForSEO (or [treg](docs/DATAFORSEO_API_KEY.md)) for now.
+> **What's different:** AI Visibility / Prompt Tracking runs on your own OpenRouter key, so you can track ChatGPT, Gemini, Claude and Perplexity without a DataForSEO account or its $50 minimum top-up. See [docs/OPENROUTER_TRACKING.md](docs/OPENROUTER_TRACKING.md). The MCP web research tools (search, scrape, map, crawl, brand) can run on your own [ReplyNodes](https://replynodes.com) key instead of Context.dev. See [docs/REPLYNODES_WEB_RESEARCH.md](docs/REPLYNODES_WEB_RESEARCH.md). Keyword research, backlinks and rank tracking still use DataForSEO (or [treg](docs/DATAFORSEO_API_KEY.md), which has no $50 minimum) for now.
 
 ---
 

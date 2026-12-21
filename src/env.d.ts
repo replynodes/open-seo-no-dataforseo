@@ -11,6 +11,8 @@ declare namespace Cloudflare {
     // Context.dev key: the rendering fallback when Browser Run fails or is
     // blocked, and the only renderer on Docker.
     CONTEXT_API_KEY?: string;
+    REPLYNODES_API_KEY?: string;
+    REPLYNODES_API_URL?: string;
     OAUTH_KV: KVNamespace;
 
     // Legacy transcripts can only be erased.

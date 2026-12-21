@@ -12,15 +12,21 @@ import {
 } from "@/server/lib/context/metered-call";
 import { contextPricing } from "@/server/lib/context/pricing";
 import {
-  getBrandProfile,
+  getBrandProfile as getBrandProfileViaContext,
   searchNews,
+  type BrandProfileInput,
 } from "@/server/lib/context/company-research";
 import { searchCompanies } from "@/server/lib/context/company-search";
 import {
   enrichPerson,
   searchPeople,
 } from "@/server/lib/context/people-research";
-import { scrapePage } from "@/server/lib/context/scrape-page";
+import {
+  scrapePage as scrapePageViaContext,
+  type ScrapePageInput,
+} from "@/server/lib/context/scrape-page";
+import { isReplynodesEnabled } from "@/server/lib/replynodes/client";
+import * as replynodes from "@/server/lib/replynodes/web-research";
 import {
   getWebsiteStyleguide,
   researchWeb,
@@ -66,7 +72,7 @@ export type SearchWebInput = {
   includeContent: boolean;
 };
 
-async function searchWeb(
+async function searchWebViaContext(
   customer: BillingCustomerContext,
   input: SearchWebInput,
 ) {
@@ -138,7 +144,7 @@ export type MapWebsiteInput = {
   maxLinks: number;
 };
 
-async function mapWebsite(
+async function mapWebsiteViaContext(
   customer: BillingCustomerContext,
   input: MapWebsiteInput,
 ) {
@@ -204,7 +210,7 @@ export type CrawlWebsiteInput = {
   excludeUrlRegex?: string;
 };
 
-async function crawlWebsite(
+async function crawlWebsiteViaContext(
   customer: BillingCustomerContext,
   input: CrawlWebsiteInput,
 ) {
@@ -246,6 +252,49 @@ async function crawlWebsite(
       };
     }),
   };
+}
+
+// With REPLYNODES_API_KEY set (self-hosted only), these five tools run on
+// ReplyNodes (replynodes/web-research.ts) and the rest stay on Context.
+
+function searchWeb(customer: BillingCustomerContext, input: SearchWebInput) {
+  return isReplynodesEnabled().then((on) =>
+    on ? replynodes.searchWeb(input) : searchWebViaContext(customer, input),
+  );
+}
+
+function scrapePage(customer: BillingCustomerContext, input: ScrapePageInput) {
+  return isReplynodesEnabled().then((on) =>
+    on ? replynodes.scrapePage(input) : scrapePageViaContext(customer, input),
+  );
+}
+
+function mapWebsite(customer: BillingCustomerContext, input: MapWebsiteInput) {
+  return isReplynodesEnabled().then((on) =>
+    on ? replynodes.mapWebsite(input) : mapWebsiteViaContext(customer, input),
+  );
+}
+
+function crawlWebsite(
+  customer: BillingCustomerContext,
+  input: CrawlWebsiteInput,
+) {
+  return isReplynodesEnabled().then((on) =>
+    on
+      ? replynodes.crawlWebsite(input)
+      : crawlWebsiteViaContext(customer, input),
+  );
+}
+
+function getBrandProfile(
+  customer: BillingCustomerContext,
+  input: BrandProfileInput,
+) {
+  return isReplynodesEnabled().then((on) =>
+    on
+      ? replynodes.getBrandProfile(input)
+      : getBrandProfileViaContext(customer, input),
+  );
 }
 
 export const WebResearchService = {
