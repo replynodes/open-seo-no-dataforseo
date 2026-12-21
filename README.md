@@ -1,3 +1,11 @@
+# open-seo-no-dataforseo
+
+> **Unofficial fork of [OpenSEO](https://github.com/every-app/open-seo), maintained by [ReplyNodes](https://replynodes.com). Not affiliated with or endorsed by the OpenSEO team or DataForSEO.** Licensed MIT, with the original copyright notice kept in [LICENSE](LICENSE).
+>
+> **What's different:** AI Visibility / Prompt Tracking runs on your own OpenRouter key, so you can track ChatGPT, Gemini, Claude and Perplexity without a DataForSEO account or its $50 minimum top-up. See [docs/OPENROUTER_TRACKING.md](docs/OPENROUTER_TRACKING.md). Keyword research, backlinks and rank tracking still use DataForSEO (or [treg](docs/DATAFORSEO_API_KEY.md)) for now.
+
+---
+
 # OpenSEO
 
 > Open source alternative to Semrush and Ahrefs

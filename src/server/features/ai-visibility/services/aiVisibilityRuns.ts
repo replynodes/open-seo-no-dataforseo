@@ -5,7 +5,7 @@ import {
   type RunRow,
 } from "../repositories/AiVisibilityRepository";
 import { AI_ANSWER_FAILURES, AiVisibilityError } from "./aiVisibilityErrors";
-import { aiScope } from "./aiVisibilityConfiguration";
+import { aiScope, trackerEngines } from "./aiVisibilityConfiguration";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import {
   getOrCreateOrganizationCustomer,
@@ -20,7 +20,7 @@ import { requireConfiguration } from "./aiVisibilityMutation";
 import { aiPromptIsBranded } from "./aiVisibilityMatching";
 import { aiRunView } from "./aiVisibilityResults";
 import { aiCostForAnswers } from "./aiVisibilityCost";
-import { hasDataforseoAccess } from "@/server/lib/provider-access";
+import { hasAiCollectionAccess } from "./aiVisibilityProviderAccess";
 import {
   isWorkflowActive,
   readWorkflowStatus,
@@ -79,10 +79,10 @@ export async function startRun(
   billing: BillingCustomerContext,
   promptIds?: string[],
 ): Promise<AiRun> {
-  if (!(await hasDataforseoAccess()))
+  if (!(await hasAiCollectionAccess(trackerEngines(config.tracker))))
     throw new AiVisibilityError(
       "PROVIDER_NOT_CONFIGURED",
-      "An operator must configure DATAFORSEO_API_KEY before collection. Your saved tracker remains available.",
+      "An operator must configure DATAFORSEO_API_KEY, or AI_TRACKING_PROVIDER=openrouter with OPENROUTER_API_KEY for ChatGPT, Gemini, Claude and Perplexity, before collection. Google AI Overviews and AI Mode always need DataForSEO. Your saved tracker remains available.",
     );
   const project = await repo.getProject(config.tracker.projectId);
   if (

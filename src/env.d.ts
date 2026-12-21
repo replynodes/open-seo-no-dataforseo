@@ -169,6 +169,14 @@ declare namespace Cloudflare {
     OPENROUTER_BASE_URL?: string;
     // Optional OpenRouter model slug override (defaults in openrouter.ts).
     OPENROUTER_MODEL?: string;
+    // Set to "openrouter" to collect AI Visibility answers for ChatGPT, Gemini,
+    // Claude and Perplexity through OPENROUTER_API_KEY instead of DataForSEO.
+    AI_TRACKING_PROVIDER?: string;
+    // Optional model slug per engine for that mode (see openrouter-tracking.ts).
+    OPENROUTER_TRACKING_MODEL_CHATGPT?: string;
+    OPENROUTER_TRACKING_MODEL_GEMINI?: string;
+    OPENROUTER_TRACKING_MODEL_CLAUDE?: string;
+    OPENROUTER_TRACKING_MODEL_PERPLEXITY?: string;
   }
 }
 

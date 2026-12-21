@@ -9,6 +9,11 @@ import {
 } from "@/server/lib/dataforseo";
 import { DataforseoChargedTaskError } from "@/server/lib/dataforseo/envelope";
 import { resolveLatestLlmModelName } from "@/server/lib/dataforseo/llm-models";
+import {
+  aiEngineUsesOpenRouter,
+  isOpenRouterTrackingEnabled,
+  modelApiEnginePredicate,
+} from "@/server/lib/openrouter-tracking";
 import { AppError, asAppError } from "@/server/lib/errors";
 import type { ErrorCode } from "@/shared/error-codes";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
@@ -22,13 +27,13 @@ import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepo
 import {
   parseDataforseoAnswer,
   parseLlmResponseAnswer,
-  type ParsedAiAnswer,
 } from "../providers/dataforseoEvidence";
+import { collectOpenRouterAnswer } from "../providers/openRouterEvidence";
 import type { AiPostedHold } from "./aiVisibilityBilling";
 import { aiBrands } from "./aiVisibilityConfiguration";
 import { AI_ANSWER_FAILURES } from "./aiVisibilityErrors";
-import { matchAiBrand } from "./aiVisibilityMatching";
 import { recordAiRunOutcome } from "./aiVisibilityRunOutcome";
+import { saveAiAnswer } from "./aiVisibilitySaveAnswer";
 
 // Each function here is one workflow step body: inputs are its parameters and
 // the return value is what the workflow engine persists and replays.
@@ -74,8 +79,8 @@ function errorMessage(error: unknown) {
  * Marks the run running and groups its answers into batches. Manual and
  * baseline runs collect live answers so the user sees results sooner.
  * Scheduled runs use the cheaper standard queue. Claude and Perplexity have no
- * LLM Scraper, so every run asks their model API (`modelBatches`). startRun
- * checked credits before the run was created.
+ * LLM Scraper, so every run asks their model API (`modelBatches`), as do all
+ * model engines with OpenRouter tracking. startRun checked credits first.
  */
 export async function prepareAiRun(
   runId: string,
@@ -103,11 +108,12 @@ export async function prepareAiRun(
     prompt: row.prompt,
     engine: row.engine,
   }));
+  const usesModelApi = await modelApiEnginePredicate();
   const modelBatches = engineBatches(
-    tasks.filter((task) => aiEngineUsesModelApi(task.engine)),
+    tasks.filter((task) => usesModelApi(task.engine)),
     AI_LIVE_ANSWERS_PER_STEP,
   );
-  const answers = tasks.filter((task) => !aiEngineUsesModelApi(task.engine));
+  const answers = tasks.filter((task) => !usesModelApi(task.engine));
   if (live) {
     const batches: AiLiveTask[][] = [];
     for (let i = 0; i < answers.length; i += AI_LIVE_ANSWERS_PER_STEP)
@@ -250,12 +256,10 @@ async function fetchLiveAnswers(
 }
 
 /**
- * Asks each prompt of a Claude or Perplexity batch through the metered model
- * API client, which bills each answer, and saves each answer as soon as it
+ * Asks each prompt of a model batch and saves each answer as soon as it
  * arrives, so a slow call that hits the step timeout cannot discard answers
- * already paid for. An answer that DataForSEO's backend failed is asked again,
- * up to AI_ANSWER_ATTEMPTS. Model answers have no language setting: only the
- * country guides the web search.
+ * already paid for. DataForSEO's metered client bills each answer and asks a
+ * failed one again, up to AI_ANSWER_ATTEMPTS. OpenRouter tracking bills nothing.
  */
 export async function collectAiModelBatch(
   runId: string,
@@ -263,11 +267,34 @@ export async function collectAiModelBatch(
   market: AiRunMarket,
   batch: AiTaskBatch,
 ): Promise<void> {
-  const modelSlug = batch.engine;
-  if (!aiEngineUsesModelApi(modelSlug))
-    throw new AppError("INTERNAL_ERROR", `${modelSlug} has no model API batch`);
   const brands = await runBrands(runId);
   if (!brands) return;
+  const engine = batch.engine;
+  if (aiEngineUsesOpenRouter(engine) && (await isOpenRouterTrackingEnabled())) {
+    await Promise.all(
+      batch.tasks.map(async (task) => {
+        try {
+          const answer = await collectOpenRouterAnswer(
+            engine,
+            task.prompt,
+            MODEL_MAX_OUTPUT_TOKENS,
+          );
+          await saveAiAnswer(task.tag, answer, brands);
+        } catch (cause) {
+          console.warn(
+            `[ai-visibility] ${runId} answer ${task.tag} failed:`,
+            cause,
+          );
+          const code = asAppError(cause)?.code ?? "INTERNAL_ERROR";
+          await repo.failPendingObservations(runId, code, [task.tag]);
+        }
+      }),
+    );
+    return;
+  }
+  const modelSlug = engine;
+  if (!aiEngineUsesModelApi(modelSlug))
+    throw new AppError("INTERNAL_ERROR", `${modelSlug} has no model API batch`);
   const client = createDataforseoClient(customer);
   const modelName = await resolveLatestLlmModelName(modelSlug);
   const country = getIsoCountryCode(market.locationCode).toUpperCase();
@@ -438,32 +465,4 @@ async function saveAiOutcome(
     return;
   }
   await saveAiAnswer(task.tag, answer, brands);
-}
-
-/** Saves one answer with its citations and brand results. */
-async function saveAiAnswer(
-  observationId: string,
-  answer: ParsedAiAnswer,
-  brands: AiBrand[],
-) {
-  await repo.persistAnswer({
-    observationId,
-    values: {
-      status: "completed",
-      collectedAt: answer.collectedAt ?? new Date().toISOString(),
-      answerMarkdown: answer.answerMarkdown,
-      error: null,
-    },
-    sources: answer.citations.map((citation) => ({
-      id: crypto.randomUUID(),
-      observationId,
-      ...citation,
-    })),
-    matches: brands.map((brand) => ({
-      id: crypto.randomUUID(),
-      observationId,
-      ...brand,
-      ...matchAiBrand(answer, brand),
-    })),
-  });
 }
