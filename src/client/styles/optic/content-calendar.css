@@ -1,0 +1,215 @@
+/* Optic styles for the Content Calendar page. Every rule is scoped under
+   .o-area-content-calendar, the page root. */
+
+.o-area-content-calendar .o-cal-summary {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.o-area-content-calendar .o-cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ─── Month grid: seven columns, Monday first ─── */
+.o-area-content-calendar .o-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--o-line);
+}
+
+.o-area-content-calendar .o-cal-weekday {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--o-line);
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+
+.o-area-content-calendar .o-cal-day {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 112px;
+  min-width: 0;
+  padding: 8px;
+  border-bottom: 1px solid var(--o-line);
+  border-right: 1px solid var(--o-line);
+}
+.o-area-content-calendar .o-cal-day:nth-child(7n) {
+  border-right: 0;
+}
+.o-area-content-calendar .o-cal-out {
+  background: var(--o-checked);
+}
+.o-area-content-calendar .o-cal-out .o-cal-date {
+  color: var(--o-ink-3);
+}
+
+.o-area-content-calendar .o-cal-date {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-content-calendar .o-cal-date-long {
+  display: none;
+}
+.o-area-content-calendar .o-cal-today .o-cal-date-short {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  margin: -3px 0 -3px -4px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--o-accent);
+  color: #fff;
+}
+
+/* ─── A post: title, then status and keyword ─── */
+.o-area-content-calendar .o-cal-posts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.o-area-content-calendar .o-cal-post {
+  --cal-tone: var(--o-ink-3);
+  --cal-tint: var(--o-line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 7px 6px 9px;
+  border-radius: var(--o-r-sm);
+  background: var(--cal-tint);
+  box-shadow: inset 2px 0 0 var(--cal-tone);
+}
+.o-area-content-calendar .o-cal-post[data-status="posted"] {
+  --cal-tone: var(--o-good);
+  --cal-tint: light-dark(rgba(35, 121, 74, 0.08), rgba(95, 208, 154, 0.1));
+}
+.o-area-content-calendar .o-cal-post[data-status="scheduled"] {
+  --cal-tone: var(--o-info);
+  --cal-tint: var(--o-info-tint);
+}
+
+.o-area-content-calendar .o-cal-post-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--o-ink);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  line-height: 16px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.o-area-content-calendar a.o-cal-post-title:hover {
+  text-decoration: underline;
+}
+.o-area-content-calendar a.o-cal-post-title:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--o-focus);
+  outline-offset: 1px;
+}
+
+.o-area-content-calendar .o-cal-post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  min-width: 0;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-content-calendar .o-cal-status {
+  color: var(--cal-tone);
+  font-weight: 600;
+}
+.o-area-content-calendar .o-cal-post[data-status="draft"] .o-cal-status {
+  color: var(--o-ink-3);
+}
+.o-area-content-calendar .o-cal-kw {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.o-area-content-calendar .o-cal-kw-text {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-content-calendar .o-cal-kw .o-tnum {
+  flex: none;
+  color: var(--o-ink-3);
+}
+
+/* Phones hide the grid's empty days, so an empty month says so. */
+.o-area-content-calendar .o-cal-none {
+  display: none;
+  margin: 0;
+  padding: 12px var(--o-pad) 16px;
+  border-top: 1px solid var(--o-line);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+}
+
+.o-area-content-calendar .o-cal-more {
+  align-self: flex-start;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  cursor: pointer;
+}
+.o-area-content-calendar .o-cal-more:hover {
+  color: var(--o-ink);
+}
+.o-area-content-calendar .o-cal-more:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 1px;
+}
+
+/* ─── Phones: a list of the days that have posts ─── */
+@media (max-width: 640px) {
+  .o-area-content-calendar .o-cal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-content-calendar .o-cal-weekday,
+  .o-area-content-calendar .o-cal-empty,
+  .o-area-content-calendar .o-cal-out {
+    display: none;
+  }
+  .o-area-content-calendar .o-cal-day {
+    min-height: 0;
+    padding: 10px var(--o-pad);
+    border-right: 0;
+  }
+  .o-area-content-calendar .o-cal-date-long {
+    display: inline;
+  }
+  .o-area-content-calendar .o-cal-date-short,
+  .o-area-content-calendar .o-cal-today .o-cal-date-short {
+    display: none;
+  }
+  .o-area-content-calendar .o-cal-today .o-cal-date-long {
+    color: var(--o-accent-text);
+  }
+  .o-area-content-calendar .o-cal-none {
+    display: block;
+  }
+}

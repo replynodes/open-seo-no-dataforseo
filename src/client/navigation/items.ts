@@ -1,5 +1,6 @@
 import {
   BookmarkSimpleIcon,
+  CalendarDotsIcon,
   TerminalWindowIcon,
   BrainIcon,
   ChartLineIcon,
@@ -59,6 +60,11 @@ const projectNavItems = [
     to: "/p/$projectId/backlinks" as const,
     label: "Backlinks",
     icon: LinkIcon,
+  },
+  {
+    to: "/p/$projectId/calendar" as const,
+    label: "Content Calendar",
+    icon: CalendarDotsIcon,
   },
   {
     to: "/p/$projectId/audit" as const,
@@ -153,6 +159,7 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/rank-tracking"),
         byPath("/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
+        byPath("/p/$projectId/calendar"),
         byPath("/p/$projectId/audit"),
       ],
     },

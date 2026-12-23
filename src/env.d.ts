@@ -13,6 +13,14 @@ declare namespace Cloudflare {
     CONTEXT_API_KEY?: string;
     REPLYNODES_API_KEY?: string;
     REPLYNODES_API_URL?: string;
+    // Content calendar: blog posts read from a GitHub repo
+    // (docs/CONTENT_CALENDAR.md). Without a repo and token the page shows setup.
+    CONTENT_CALENDAR_GITHUB_REPO?: string;
+    CONTENT_CALENDAR_GITHUB_TOKEN?: string;
+    CONTENT_CALENDAR_GITHUB_BRANCH?: string;
+    CONTENT_CALENDAR_POSTS_PATH?: string;
+    CONTENT_CALENDAR_POST_URL?: string;
+    CONTENT_CALENDAR_TIME_ZONE?: string;
     OAUTH_KV: KVNamespace;
 
     // Legacy transcripts can only be erased.
