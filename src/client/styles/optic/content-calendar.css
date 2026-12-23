@@ -95,6 +95,13 @@
   --cal-tone: var(--o-good);
   --cal-tint: light-dark(rgba(35, 121, 74, 0.08), rgba(95, 208, 154, 0.1));
 }
+/* A planned idea has no post yet: an outline, not a fill. */
+.o-area-content-calendar .o-cal-post[data-status="planned"] {
+  --cal-tint: transparent;
+  box-shadow:
+    inset 2px 0 0 var(--cal-tone),
+    inset 0 0 0 1px var(--o-line-2);
+}
 .o-area-content-calendar .o-cal-post[data-status="scheduled"] {
   --cal-tone: var(--o-info);
   --cal-tint: var(--o-info-tint);
@@ -135,7 +142,7 @@
   color: var(--cal-tone);
   font-weight: 600;
 }
-.o-area-content-calendar .o-cal-post[data-status="draft"] .o-cal-status {
+.o-area-content-calendar .o-cal-post[data-status="planned"] .o-cal-status {
   color: var(--o-ink-3);
 }
 .o-area-content-calendar .o-cal-kw {

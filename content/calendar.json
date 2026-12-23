@@ -1,0 +1,332 @@
+{
+  "domain": "replynodes.com",
+  "postUrl": "https://replynodes.com/blog/{slug}/",
+  "timeZone": "Asia/Ho_Chi_Minh",
+  "posts": [
+    {
+      "date": "2026-09-15",
+      "slug": "brand-intelligence-api-for-ai-agents",
+      "title": "Brand Intelligence API for AI Agents"
+    },
+    {
+      "date": "2026-09-15",
+      "slug": "openclaw-web-search-scraping-research-replynodes",
+      "title": "Give OpenClaw Web Search, Scraping, and Research Access with ReplyNodes"
+    },
+    {
+      "date": "2026-09-15",
+      "slug": "web-scraping-api-for-ai-agents",
+      "title": "Web Scraping API for AI Agents: Retrieve Web Context with REST"
+    },
+    {
+      "date": "2026-09-15",
+      "slug": "web-scraping-vs-crawling-vs-website-mapping-ai-agents",
+      "title": "Web Scraping vs. Crawling vs. Website Mapping for AI Agents"
+    },
+    {
+      "date": "2026-09-15",
+      "slug": "web-search-api-for-ai-agents",
+      "title": "Web Search API for AI Agents: Search, Scrape, and Reason"
+    },
+    {
+      "date": "2026-09-21",
+      "slug": "jev-website-analyzer",
+      "title": "How to Build a Website Analyzer with Jev and ReplyNodes"
+    },
+    {
+      "date": "2026-09-21",
+      "slug": "build-ai-web-research-agent",
+      "title": "How to Build an Evidence-First AI Web Research Agent with Search, Scrape, and Citations"
+    },
+    {
+      "date": "2026-09-21",
+      "slug": "prepare-web-data-for-jev",
+      "title": "How to Prepare Web Data for Jev: From Raw Pages to Decision-Ready State"
+    },
+    {
+      "date": "2026-09-21",
+      "slug": "mcp-vs-rest-api-ai-agents",
+      "title": "MCP vs REST API for AI Agents: When to Use Each"
+    },
+    {
+      "date": "2026-09-21",
+      "slug": "jev-web-research",
+      "title": "Web Research with Jev: Search, Clean the Evidence, Then Judge"
+    },
+    {
+      "date": "2026-09-22",
+      "slug": "ai-competitor-research-agent",
+      "title": "Build a Competitor Research Agent with Search, Website Mapping, Scraping, and Brand Context"
+    },
+    {
+      "date": "2026-09-23",
+      "slug": "best-mcp-servers-web-research-scraping",
+      "title": "Best Web Crawl MCP Servers in 2027: 10 Compared"
+    },
+    {
+      "date": "2026-09-27",
+      "slug": "vercel-ai-sdk-web-search-context",
+      "title": "How to Add Web Search and Web Context to a Vercel AI SDK Agent"
+    },
+    {
+      "date": "2026-09-27",
+      "slug": "debug-ai-agent-web-research",
+      "title": "How to Debug an AI Agent That Reads the Web but Still Gets the Answer Wrong"
+    },
+    {
+      "date": "2026-09-28",
+      "slug": "browser-automation-vs-web-context-apis-ai-agents",
+      "title": "Browser Automation vs Web Context APIs for AI Agents: Separate Read from Act"
+    },
+    {
+      "date": "2026-09-28",
+      "slug": "one-data-api-vs-native-provider-apis-ai-agents",
+      "title": "One Data API vs Native Provider APIs for AI Agents: Where Unification Helps and Where It Breaks"
+    },
+    {
+      "date": "2026-10-01",
+      "slug": "firecrawl-alternatives-ai-agents",
+      "title": "Firecrawl Alternatives for AI Agents"
+    },
+    {
+      "date": "2026-10-29",
+      "slug": "jina-reader-alternatives-for-ai-agents",
+      "title": "5 Jina Reader Alternatives for AI Agents"
+    },
+    {
+      "date": "2026-10-29",
+      "slug": "convert-web-page-to-markdown-for-llm",
+      "title": "Website to Markdown: Convert Any Page for an LLM"
+    },
+    {
+      "date": "2026-10-30",
+      "slug": "brandfetch-alternatives",
+      "title": "Brandfetch Alternative API for Developers"
+    },
+    {
+      "date": "2026-10-31",
+      "slug": "agent-markdown-content-negotiation",
+      "title": "How AI Agents Should Fetch Markdown: Content Negotiation, llms.txt, Then a Converter"
+    },
+    {
+      "date": "2026-11-01",
+      "slug": "prompt-injection-web-research-agents",
+      "title": "How to Handle Prompt Injection in Web Research Agents"
+    },
+    {
+      "date": "2026-11-08",
+      "slug": "review-mcp-server-before-connecting-ai-agent",
+      "title": "Review an MCP Server Before Connecting an AI Agent"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "401-unauthorized-api-key-errors",
+      "title": "401 Unauthorized: Fix API Key Errors in Agents"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "429-too-many-requests-scraping",
+      "title": "429 Too Many Requests: Handle Rate Limits in Scrapers"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "502-bad-gateway-scraping",
+      "title": "502 Bad Gateway When Scraping: Causes and Fixes"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "503-service-unavailable-scraping",
+      "title": "503 Service Unavailable When Scraping: What to Do"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "add-web-search-claude-code-codex-mcp",
+      "title": "Add Web Search to Claude Code and Codex with MCP"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "cursor-mcp-web-search",
+      "title": "Add Web Search to Cursor (Grok Build) with MCP"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "langchain-mcp-web-search-agent",
+      "title": "Add Web Search to a LangChain Agent with MCP"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "brandfetch-pricing-explained",
+      "title": "Brandfetch Pricing Explained"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "clearbit-api-key-alternatives",
+      "title": "Clearbit API Key in 2027: What Still Works"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "clearbit-icon-favicon-api",
+      "title": "Clearbit Icon Replacement: Get a Company Favicon"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "403-forbidden-cloudflare-scraping",
+      "title": "Cloudflare 403 Forbidden: Why Your Scraper Gets Blocked"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "deep-search-api-ai-agents",
+      "title": "Deep Search APIs for AI Agents: How They Work"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "exa-alternatives-ai-agents",
+      "title": "Exa Alternatives for AI Agents, by Use Case"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "exa-pricing-explained",
+      "title": "Exa Pricing Explained"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "firecrawl-pricing-explained",
+      "title": "Firecrawl Pricing Explained"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "hermes-agent-vs-openclaw",
+      "title": "Hermes Agent vs OpenClaw: Which Personal Agent to Use"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "jina-reader-pricing-explained",
+      "title": "Jina Reader Pricing Explained"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "list-crawling-guide",
+      "title": "List Crawling: How to Scrape Paginated List Pages"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "build-mcp-server-web-research-tutorial",
+      "title": "MCP Server Tutorial: Build a Web Search Server"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "opencode-vs-claude-code",
+      "title": "OpenCode vs Claude Code: Which Coding Agent to Use"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "proxycurl-alternatives",
+      "title": "Proxycurl Alternatives in 2027: What to Use Now"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "serp-api-alternatives-ai-agents",
+      "title": "SERP API Alternatives for AI Agents"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "tavily-alternatives-search-extraction-apis-ai-agents",
+      "title": "Tavily Alternatives for AI Agent Search"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "tavily-pricing-explained",
+      "title": "Tavily Pricing Explained"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "n8n-web-search-scraping-http-request",
+      "title": "Web Search and Scraping in n8n with HTTP Request"
+    },
+    {
+      "date": "2026-12-16",
+      "slug": "brand-extraction-logos-colors-fonts",
+      "title": "What Is Brand Extraction? Logos, Colors and Fonts"
+    },
+    {
+      "date": "2026-12-17",
+      "slug": "brave-search-api-pricing-ai-agents",
+      "title": "Brave Search API Pricing for AI Agents: What It Costs"
+    },
+    {
+      "date": "2026-12-18",
+      "slug": "apify-alternatives-ai-agents",
+      "title": "Apify Alternatives for AI Agents: Choose by Job"
+    },
+    {
+      "date": "2026-12-21",
+      "slug": "best-mcp-servers",
+      "title": "Best MCP Servers for AI Agents in 2027"
+    },
+    {
+      "date": "2026-12-23",
+      "slug": "bright-data-alternatives-ai-agents",
+      "title": "Bright Data Alternatives for AI Agents, by Job",
+      "keyword": "bright data alternatives"
+    },
+    {
+      "date": "2026-12-23",
+      "slug": "claude-web-fetch-vs-replynodes",
+      "title": "Claude Web Fetch vs ReplyNodes for Reading Pages",
+      "keyword": "claude web fetch"
+    },
+    {
+      "date": "2026-12-23",
+      "slug": "google-custom-search-api-alternative",
+      "title": "Google Custom Search API Alternative for AI Agents",
+      "keyword": "google custom search api alternative"
+    },
+    {
+      "date": "2026-12-23",
+      "slug": "choose-web-crawl-mcp-server",
+      "title": "How to Choose a Web Crawl MCP Server: 6 Checks"
+    },
+    {
+      "date": "2026-12-23",
+      "slug": "parallel-ai-alternatives",
+      "title": "Parallel AI Alternatives for AI Agents",
+      "keyword": "parallel ai alternatives"
+    },
+    {
+      "date": "2026-12-25",
+      "slug": "context7-alternatives",
+      "title": "Context7 Alternatives for Coding Agents",
+      "keyword": "context7 alternatives"
+    },
+    {
+      "date": "2026-12-25",
+      "slug": "claude-code-web-research-tokens",
+      "title": "Cut Claude Code Token Use on Web Research",
+      "keyword": "claude code token usage"
+    },
+    {
+      "date": "2026-12-26",
+      "slug": "hacker-news-api-guide",
+      "title": "Hacker News API: A Practical Guide for Apps and Agents",
+      "keyword": "hacker news api"
+    },
+    {
+      "date": "2026-12-26",
+      "slug": "find-all-pages-on-a-website",
+      "title": "How to Find All Pages on a Website",
+      "keyword": "find all pages on a website"
+    },
+    {
+      "date": "2026-12-27",
+      "slug": "create-llms-txt-file",
+      "title": "How to Create an llms.txt File, With a Free Generator",
+      "keyword": "llms.txt generator"
+    },
+    {
+      "date": "2026-12-27",
+      "slug": "mcp-vs-cli",
+      "title": "MCP vs CLI for AI Agents: When to Use Each",
+      "keyword": "mcp vs cli"
+    }
+  ]
+}
