@@ -1,10 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { AppError } from "@/server/lib/errors";
-import {
-  GscNotConnectedError,
-  GscService,
-  isExpectedGrantFailure,
-} from "@/server/features/gsc/services/GscService";
+import { GscService } from "@/server/features/gsc/services/GscService";
+import { withGscConnection } from "@/server/features/gsc/withGscConnection";
 import {
   GSC_API_MAX_ROW_LIMIT,
   resolveDateRange,
@@ -104,24 +101,6 @@ function buildGscFilters(
       expression: data.country,
     });
   return omit ? filters.filter((filter) => filter.dimension !== omit) : filters;
-}
-
-/** Not connected, or a dead/denied grant (token failure or 401/403): the page
- *  renders the connect card. Other statuses (429, 5xx) are real faults. */
-async function withGscConnection<T extends Record<string, unknown>>(
-  load: () => Promise<T>,
-): Promise<({ connected: true } & T) | { connected: false }> {
-  try {
-    return { connected: true as const, ...(await load()) };
-  } catch (error) {
-    if (
-      error instanceof GscNotConnectedError ||
-      isExpectedGrantFailure(error)
-    ) {
-      return { connected: false as const };
-    }
-    throw error;
-  }
 }
 
 /**

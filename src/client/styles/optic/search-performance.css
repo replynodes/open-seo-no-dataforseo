@@ -1022,3 +1022,48 @@
   border-radius: 50%;
   background: #fff;
 }
+
+/* ═══════════════ Fix queue ═══════════════ */
+/* The page and its top queries, then the reasons and the suggested fix: two
+   lines per row, so long paths and queries cut off rather than wrap. */
+.o-area-search-performance .fq-page,
+.o-area-search-performance .fq-fix {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 0;
+}
+.o-area-search-performance .fq-queries,
+.o-area-search-performance .fq-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.o-area-search-performance .fq-query {
+  display: inline-flex;
+  gap: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-search-performance .fq-query-pos {
+  color: var(--o-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-search-performance .fq-reasons {
+  gap: 4px;
+}
+.o-area-search-performance .fq-reason {
+  font-size: var(--o-t-xs);
+}
+.o-area-search-performance .fq-action {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
