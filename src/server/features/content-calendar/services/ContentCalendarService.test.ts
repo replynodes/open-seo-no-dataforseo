@@ -6,6 +6,8 @@ import { ContentCalendarService } from "./ContentCalendarService";
 const env = vi.hoisted(() => ({ values: {} as Record<string, string> }));
 vi.mock("@/server/lib/runtime-env", () => ({
   getOptionalEnvValue: async (name: string) => env.values[name],
+  isHostedServerAuthMode: async () => env.values.AUTH_MODE === "hosted",
+  isEveryAppServerAuthMode: async () => env.values.AUTH_MODE === "everyapp",
 }));
 vi.mock("@/server/features/keywords/services/KeywordResearchService", () => ({
   KeywordResearchService: { exportSavedKeywords: vi.fn() },
@@ -135,6 +137,17 @@ describe("ContentCalendarService.getCalendar", () => {
 
   it("asks for setup until a repo and token are set", async () => {
     env.values = { CONTENT_CALENDAR_GITHUB_REPO: "acme/site" };
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      ContentCalendarService.getCalendar({ projectId: "p1" }),
+    ).resolves.toEqual({ status: "not_configured" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("stays off on hosted deployments, where every workspace would see the repo", async () => {
+    env.values.AUTH_MODE = "hosted";
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 

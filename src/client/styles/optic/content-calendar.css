@@ -128,8 +128,8 @@
   gap: 0 8px;
   min-width: 0;
   color: var(--o-ink-2);
-  font-size: 11px;
-  line-height: 15px;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
 }
 .o-area-content-calendar .o-cal-status {
   color: var(--cal-tone);
@@ -153,6 +153,16 @@
 .o-area-content-calendar .o-cal-kw .o-tnum {
   flex: none;
   color: var(--o-ink-3);
+}
+
+/* Phones hide the grid's empty days, so an empty month says so. */
+.o-area-content-calendar .o-cal-none {
+  display: none;
+  margin: 0;
+  padding: 12px var(--o-pad) 16px;
+  border-top: 1px solid var(--o-line);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
 }
 
 .o-area-content-calendar .o-cal-more {
@@ -192,7 +202,14 @@
   .o-area-content-calendar .o-cal-date-long {
     display: inline;
   }
-  .o-area-content-calendar .o-cal-date-short {
+  .o-area-content-calendar .o-cal-date-short,
+  .o-area-content-calendar .o-cal-today .o-cal-date-short {
     display: none;
+  }
+  .o-area-content-calendar .o-cal-today .o-cal-date-long {
+    color: var(--o-accent-text);
+  }
+  .o-area-content-calendar .o-cal-none {
+    display: block;
   }
 }

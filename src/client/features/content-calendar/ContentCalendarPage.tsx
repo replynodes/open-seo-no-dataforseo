@@ -11,6 +11,7 @@ import {
 import { cn } from "cn";
 import {
   Btn,
+  btnClass,
   fmtInt,
   PageFrame,
   PageHead,
@@ -106,6 +107,7 @@ export function ContentCalendarPage({
         projectId={projectId}
         month={monthParam ?? monthOf(result?.today ?? localToday())}
         today={result?.today ?? null}
+        timeZone={result?.timeZone ?? null}
         posts={result?.posts ?? null}
       />
     );
@@ -117,11 +119,7 @@ export function ContentCalendarPage({
         head={
           <PageHead
             title="Content Calendar"
-            description={
-              result?.status === "ok"
-                ? `Blog posts in ${result.repo}, by date: what's posted and what's scheduled. Days are in ${result.timeZone}.`
-                : "Blog posts by date: what's posted and what's scheduled."
-            }
+            description="Blog posts from your site's GitHub repo, by date: what's posted and what's scheduled."
           />
         }
       >
@@ -212,11 +210,13 @@ function CalendarPanel({
   projectId,
   month,
   today,
+  timeZone,
   posts,
 }: {
   projectId: string;
   month: string;
   today: string | null;
+  timeZone: string | null;
   /** Null while the posts load. */
   posts: ContentCalendarPost[] | null;
 }) {
@@ -246,7 +246,7 @@ function CalendarPanel({
         actions={
           <div className="o-cal-nav">
             <Link
-              className="o-btn o-btn-quiet o-sm o-icon-btn"
+              className={cn(btnClass("quiet", "sm"), "o-icon-btn")}
               to="/p/$projectId/calendar"
               params={{ projectId }}
               search={{ month: shiftMonth(month, -1) }}
@@ -255,7 +255,7 @@ function CalendarPanel({
               <CaretLeftIcon aria-hidden />
             </Link>
             <Link
-              className="o-btn o-btn-secondary o-sm"
+              className={btnClass("secondary", "sm")}
               to="/p/$projectId/calendar"
               params={{ projectId }}
               search={{}}
@@ -263,7 +263,7 @@ function CalendarPanel({
               This month
             </Link>
             <Link
-              className="o-btn o-btn-quiet o-sm o-icon-btn"
+              className={cn(btnClass("quiet", "sm"), "o-icon-btn")}
               to="/p/$projectId/calendar"
               params={{ projectId }}
               search={{ month: shiftMonth(month, 1) }}
@@ -275,7 +275,10 @@ function CalendarPanel({
         }
       >
         {posts ? (
-          <span className="o-cal-summary">
+          <span
+            className="o-cal-summary"
+            title={timeZone ? `Days are in ${timeZone}` : undefined}
+          >
             {fmtInt(counts.posted)} posted · {fmtInt(counts.scheduled)}{" "}
             scheduled
             {counts.draft > 0 ? ` · ${fmtInt(counts.draft)} drafts` : ""}
@@ -286,6 +289,9 @@ function CalendarPanel({
           </span>
         )}
       </PanelHead>
+      {posts && inMonth.length === 0 ? (
+        <p className="o-cal-none">No posts dated in {monthLabel(month)}.</p>
+      ) : null}
       <div className="o-cal-grid" aria-busy={posts === null || undefined}>
         {WEEKDAYS.map((weekday) => (
           <div key={weekday} className="o-cal-weekday" aria-hidden>
@@ -322,6 +328,7 @@ function CalendarDay({
   const hidden = posts.length - shown.length;
   return (
     <div
+      role="group"
       className={cn(
         "o-cal-day",
         !inMonth && "o-cal-out",
@@ -339,7 +346,7 @@ function CalendarDay({
       {shown.length > 0 ? (
         <ul className="o-cal-posts">
           {shown.map((post) => (
-            <PostChip key={post.slug} post={post} />
+            <PostChip key={post.sourceUrl} post={post} />
           ))}
         </ul>
       ) : null}

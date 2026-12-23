@@ -1,7 +1,11 @@
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
-import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import {
+  getOptionalEnvValue,
+  isEveryAppServerAuthMode,
+  isHostedServerAuthMode,
+} from "@/server/lib/runtime-env";
 import { normalizeKeyword } from "@/shared/keyword-text";
 import type {
   ContentCalendarKeyword,
@@ -31,7 +35,14 @@ type CalendarConfig = {
   timeZone: string;
 };
 
+/**
+ * The instance's calendar settings. Self-hosted only: on hosted and Every App
+ * deployments one repo would show to every workspace.
+ */
 async function loadConfig(): Promise<CalendarConfig | null> {
+  if ((await isHostedServerAuthMode()) || (await isEveryAppServerAuthMode())) {
+    return null;
+  }
   const [repo, token, branch, path, postUrl, timeZone] = await Promise.all([
     getOptionalEnvValue("CONTENT_CALENDAR_GITHUB_REPO"),
     getOptionalEnvValue("CONTENT_CALENDAR_GITHUB_TOKEN"),
@@ -63,7 +74,7 @@ function validTimeZone(timeZone: string | undefined): string | null {
   }
 }
 
-/** Today as YYYY-MM-DD in `timeZone` ("en-CA" formats dates that way). */
+/** The day `now` falls on in `timeZone`, YYYY-MM-DD ("en-CA" formats it so). */
 function todayIn(timeZone: string, now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone,
@@ -74,6 +85,7 @@ function todayIn(timeZone: string, now = new Date()): string {
 }
 
 const treeResponseSchema = z.object({
+  errors: z.array(z.object({ type: z.string().optional() })).optional(),
   data: z
     .object({
       repository: z
@@ -156,9 +168,19 @@ async function fetchPostFiles(config: CalendarConfig): Promise<FetchResult> {
   }
   const parsed = treeResponseSchema.safeParse(await response.json());
   if (!parsed.success) return { ok: false, reason: "unavailable" };
-  // A repo the token can't see comes back as null, the same as a missing
-  // one; so does a branch or folder that doesn't exist.
-  const tree = parsed.data.data?.repository?.object;
+  // GitHub answers 200 with `errors` for rate limits and its own failures. A
+  // repo the token can't see is NOT_FOUND, the same as a missing one.
+  const errors = parsed.data.errors ?? [];
+  const repository = parsed.data.data?.repository;
+  if (
+    errors.some((error) => error.type !== "NOT_FOUND") ||
+    repository === undefined
+  ) {
+    console.warn("[content-calendar] GitHub GraphQL errors", errors);
+    return { ok: false, reason: "unavailable" };
+  }
+  // A missing branch or folder leaves `object` null.
+  const tree = repository?.object;
   if (!tree?.entries) return { ok: false, reason: "not_found" };
   return {
     ok: true,
@@ -176,11 +198,7 @@ const frontmatterSchema = z.object({
   title: z.string().optional(),
   seoTitle: z.string().optional(),
   slug: z.string().optional(),
-  // YAML may read an unquoted date as a Date.
-  date: z.union([
-    z.string(),
-    z.date().transform((date) => date.toISOString().slice(0, 10)),
-  ]),
+  date: z.string(),
   status: z.string().optional(),
   keyword: z.string().optional(),
   targetKeyword: z.string().optional(),
@@ -196,7 +214,18 @@ type ParsedPost = {
   fileName: string;
 };
 
-function parsePost(file: PostFile): ParsedPost | null {
+/**
+ * The post's day in `timeZone`: a plain YYYY-MM-DD as written, or the day an
+ * ISO date-time falls on there.
+ */
+function postDay(date: string, timeZone: string): string | null {
+  const trimmed = date.trim();
+  if (DATE_RE.test(trimmed)) return trimmed;
+  const time = Date.parse(trimmed);
+  return Number.isNaN(time) ? null : todayIn(timeZone, new Date(time));
+}
+
+function parsePost(file: PostFile, timeZone: string): ParsedPost | null {
   const match = FRONTMATTER_RE.exec(file.text);
   if (!match) return null;
   let raw: unknown;
@@ -206,14 +235,16 @@ function parsePost(file: PostFile): ParsedPost | null {
     return null;
   }
   const result = frontmatterSchema.safeParse(raw);
-  if (!result.success || !DATE_RE.test(result.data.date)) return null;
+  if (!result.success) return null;
   const front = result.data;
+  const date = postDay(front.date, timeZone);
+  if (!date) return null;
   const slug = front.slug?.trim() || file.name.replace(POST_FILE_RE, "");
   return {
     slug,
     title: front.title?.trim() || slug,
     seoTitle: front.seoTitle?.trim() || null,
-    date: front.date,
+    date,
     status: front.status?.trim().toLowerCase() ?? null,
     keyword: front.keyword?.trim() || front.targetKeyword?.trim() || null,
     fileName: file.name,
@@ -309,11 +340,16 @@ function toKeyword(entry: SavedKeywordMetrics): ContentCalendarKeyword {
   };
 }
 
+/** Encodes each segment of a path, keeping its slashes. */
+function encodePath(path: string): string {
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+
 function liveUrl(template: string | null, slug: string): string | null {
   if (!template) return null;
   return template.includes("{slug}")
-    ? template.replaceAll("{slug}", encodeURIComponent(slug))
-    : `${template.replace(/\/+$/, "")}/${encodeURIComponent(slug)}`;
+    ? template.replaceAll("{slug}", encodePath(slug))
+    : `${template.replace(/\/+$/, "")}/${encodePath(slug)}`;
 }
 
 async function getCalendar(input: {
@@ -332,7 +368,7 @@ async function getCalendar(input: {
   const today = todayIn(config.timeZone);
   const posts: ContentCalendarPost[] = [];
   for (const file of fetched.files) {
-    const post = parsePost(file);
+    const post = parsePost(file, config.timeZone);
     // Archived posts are off the site; anything else unknown is skipped too.
     if (!post) continue;
     const isDraft = post.status === "draft";
@@ -350,7 +386,7 @@ async function getCalendar(input: {
       date: post.date,
       status,
       liveUrl: status === "posted" ? liveUrl(config.postUrl, post.slug) : null,
-      sourceUrl: `https://github.com/${repo}/blob/${encodeURIComponent(config.branch)}/${config.path}/${encodeURIComponent(post.fileName)}`,
+      sourceUrl: `https://github.com/${repo}/blob/${encodePath(config.branch)}/${encodePath(`${config.path}/${post.fileName}`)}`,
       keyword: matchKeyword(post, saved),
     });
   }
