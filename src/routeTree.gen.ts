@@ -59,6 +59,7 @@ import { Route as AppPProjectIdBrandLookupRouteImport } from './routes/_app/p/$p
 import { Route as AppPProjectIdCalendarRouteImport } from './routes/_app/p/$projectId/calendar'
 import { Route as AppPProjectIdContextRouteImport } from './routes/_app/p/$projectId/context'
 import { Route as AppPProjectIdDomainRouteImport } from './routes/_app/p/$projectId/domain'
+import { Route as AppPProjectIdFixQueueRouteImport } from './routes/_app/p/$projectId/fix-queue'
 import { Route as AppPProjectIdKeywordsRouteImport } from './routes/_app/p/$projectId/keywords'
 import { Route as AppPProjectIdLocalSeoRouteImport } from './routes/_app/p/$projectId/local-seo'
 import { Route as AppPProjectIdPromptExplorerRouteImport } from './routes/_app/p/$projectId/prompt-explorer'
@@ -340,6 +341,11 @@ const AppPProjectIdDomainRoute = AppPProjectIdDomainRouteImport.update({
   path: '/domain',
   getParentRoute: () => AppPProjectIdRouteRoute,
 } as any)
+const AppPProjectIdFixQueueRoute = AppPProjectIdFixQueueRouteImport.update({
+  id: '/fix-queue',
+  path: '/fix-queue',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
 const AppPProjectIdKeywordsRoute = AppPProjectIdKeywordsRouteImport.update({
   id: '/keywords',
   path: '/keywords',
@@ -541,6 +547,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/calendar': typeof AppPProjectIdCalendarRoute
   '/p/$projectId/context': typeof AppPProjectIdContextRoute
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
+  '/p/$projectId/fix-queue': typeof AppPProjectIdFixQueueRoute
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
   '/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
@@ -614,6 +621,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/calendar': typeof AppPProjectIdCalendarRoute
   '/p/$projectId/context': typeof AppPProjectIdContextRoute
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
+  '/p/$projectId/fix-queue': typeof AppPProjectIdFixQueueRoute
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
   '/p/$projectId/saved': typeof AppPProjectIdSavedRoute
@@ -691,6 +699,7 @@ export interface FileRoutesById {
   '/_app/p/$projectId/calendar': typeof AppPProjectIdCalendarRoute
   '/_app/p/$projectId/context': typeof AppPProjectIdContextRoute
   '/_app/p/$projectId/domain': typeof AppPProjectIdDomainRoute
+  '/_app/p/$projectId/fix-queue': typeof AppPProjectIdFixQueueRoute
   '/_app/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/_app/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
   '/_app/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
@@ -769,6 +778,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/calendar'
     | '/p/$projectId/context'
     | '/p/$projectId/domain'
+    | '/p/$projectId/fix-queue'
     | '/p/$projectId/keywords'
     | '/p/$projectId/local-seo'
     | '/p/$projectId/prompt-explorer'
@@ -842,6 +852,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/calendar'
     | '/p/$projectId/context'
     | '/p/$projectId/domain'
+    | '/p/$projectId/fix-queue'
     | '/p/$projectId/keywords'
     | '/p/$projectId/prompt-explorer'
     | '/p/$projectId/saved'
@@ -918,6 +929,7 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/calendar'
     | '/_app/p/$projectId/context'
     | '/_app/p/$projectId/domain'
+    | '/_app/p/$projectId/fix-queue'
     | '/_app/p/$projectId/keywords'
     | '/_app/p/$projectId/local-seo'
     | '/_app/p/$projectId/prompt-explorer'
@@ -1332,6 +1344,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdDomainRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
+    '/_app/p/$projectId/fix-queue': {
+      id: '/_app/p/$projectId/fix-queue'
+      path: '/fix-queue'
+      fullPath: '/p/$projectId/fix-queue'
+      preLoaderRoute: typeof AppPProjectIdFixQueueRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
     '/_app/p/$projectId/keywords': {
       id: '/_app/p/$projectId/keywords'
       path: '/keywords'
@@ -1615,6 +1634,7 @@ interface AppPProjectIdRouteRouteChildren {
   AppPProjectIdCalendarRoute: typeof AppPProjectIdCalendarRoute
   AppPProjectIdContextRoute: typeof AppPProjectIdContextRoute
   AppPProjectIdDomainRoute: typeof AppPProjectIdDomainRoute
+  AppPProjectIdFixQueueRoute: typeof AppPProjectIdFixQueueRoute
   AppPProjectIdKeywordsRoute: typeof AppPProjectIdKeywordsRoute
   AppPProjectIdLocalSeoRoute: typeof AppPProjectIdLocalSeoRouteWithChildren
   AppPProjectIdPromptExplorerRoute: typeof AppPProjectIdPromptExplorerRoute
@@ -1638,6 +1658,7 @@ const AppPProjectIdRouteRouteChildren: AppPProjectIdRouteRouteChildren = {
   AppPProjectIdCalendarRoute: AppPProjectIdCalendarRoute,
   AppPProjectIdContextRoute: AppPProjectIdContextRoute,
   AppPProjectIdDomainRoute: AppPProjectIdDomainRoute,
+  AppPProjectIdFixQueueRoute: AppPProjectIdFixQueueRoute,
   AppPProjectIdKeywordsRoute: AppPProjectIdKeywordsRoute,
   AppPProjectIdLocalSeoRoute: AppPProjectIdLocalSeoRouteWithChildren,
   AppPProjectIdPromptExplorerRoute: AppPProjectIdPromptExplorerRoute,

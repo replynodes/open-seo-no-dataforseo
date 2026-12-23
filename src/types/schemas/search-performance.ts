@@ -111,6 +111,18 @@ export const searchPerformanceInputSchema = z.object(
   searchPerformanceFilterShape,
 );
 
+/** The fix queue reads overall Web search only, the one view with queries
+ *  and positions, so it takes just the date range. */
+export const fixQueueInputSchema = z.object({
+  projectId: z.string().min(1),
+  dateRange: z.enum(SEARCH_PERFORMANCE_RANGES).default("last_28_days"),
+});
+
+/** /p/$projectId/fix-queue query params. */
+export const fixQueueSearchSchema = z.object({
+  range: z.enum(SEARCH_PERFORMANCE_RANGES).optional().catch(undefined),
+});
+
 /** Default Opportunities band ("striking distance"): already ranking, not yet
  *  in the top spots. Applied only when neither bound is explicitly set, so
  *  open-ended ranges like 21+ (minPosition=21, maxPosition=undefined) stay open. */

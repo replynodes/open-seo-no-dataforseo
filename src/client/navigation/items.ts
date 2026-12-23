@@ -3,6 +3,7 @@ import {
   CalendarDotsIcon,
   TerminalWindowIcon,
   BrainIcon,
+  ListChecksIcon,
   ChartLineIcon,
   ClipboardTextIcon,
   FileTextIcon,
@@ -50,6 +51,11 @@ const projectNavItems = [
     to: "/p/$projectId/search-performance" as const,
     label: "GSC Insights",
     icon: GoogleGlyphMuted,
+  },
+  {
+    to: "/p/$projectId/fix-queue" as const,
+    label: "Fix Queue",
+    icon: ListChecksIcon,
   },
   {
     to: "/p/$projectId/domain" as const,
@@ -156,6 +162,7 @@ export function getProjectNavGroups(projectId: string) {
       label: "My Site",
       items: [
         byPath("/p/$projectId/search-performance"),
+        byPath("/p/$projectId/fix-queue"),
         byPath("/p/$projectId/rank-tracking"),
         byPath("/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
