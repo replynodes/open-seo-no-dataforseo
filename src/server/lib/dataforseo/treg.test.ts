@@ -9,6 +9,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
 }));
 
 import { dataforseoGet, dataforseoPost } from "@/server/lib/dataforseo/core";
+import { fetchKeywordSuggestions } from "@/server/lib/dataforseo/labs";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -81,5 +82,42 @@ describe("DataForSEO through treg", () => {
     await expect(
       dataforseoPost("/v3/backlinks/summary/live", []),
     ).rejects.toThrow("treg refused TREG_API_TOKEN");
+  });
+
+  // treg leaves `cost` out of the response body and reports its own charge in
+  // a header, so the keyword data must not be thrown away for lacking it.
+  it.each([
+    ["the charge header", { "X-Treg-Cost-Micro": "12120" }, 0.01212],
+    ["no charge header", {}, 0],
+  ])("keeps results without a cost, given %s", async (_, headers, costUsd) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockImplementation(async () =>
+        Response.json(
+          {
+            status_code: 20000,
+            tasks: [
+              {
+                status_code: 20000,
+                result_count: 1,
+                path: ["v3", "dataforseo_labs", "google"],
+                result: [{ items: [{ keyword: "company enrichment api" }] }],
+              },
+            ],
+          },
+          { headers },
+        ),
+      ),
+    );
+
+    const response = await fetchKeywordSuggestions({
+      keyword: "company enrichment api",
+      locationCode: 2840,
+      languageCode: "en",
+      limit: 75,
+    });
+
+    expect(response.data).toEqual([{ keyword: "company enrichment api" }]);
+    expect(response.billing.costUsd).toBeCloseTo(costUsd);
   });
 });

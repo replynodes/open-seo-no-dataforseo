@@ -27,6 +27,19 @@ function tregUrlFor(dataforseoUrl: string): string {
 // go through the DataForSEO error ladder instead (retry later).
 const TREG_REFUSAL_STATUSES = new Set([401, 402, 403, 404]);
 
+const tregResponses = new WeakSet<Response>();
+
+/**
+ * What treg charged for a response it served, in USD; null when the response
+ * didn't come through treg. treg drops DataForSEO's `cost` from the body and
+ * reports its own charge in a header, in millionths of a dollar.
+ */
+export function tregChargeUsd(response: Response): number | null {
+  if (!tregResponses.has(response)) return null;
+  const micro = Number(response.headers.get("X-Treg-Cost-Micro"));
+  return Number.isFinite(micro) && micro > 0 ? micro / 1_000_000 : 0;
+}
+
 /** A refusal treg made itself (one of TREG_REFUSAL_STATUSES), as OpenSEO's error. */
 async function tregRefusalError(response: Response, path: string) {
   // treg's refusals are JSON with a `detail`: a sentence, or an object with
@@ -92,6 +105,7 @@ export function createTregDataforseoFetch(
       response.headers.get("X-Treg-Error") !== "1" ||
       !TREG_REFUSAL_STATUSES.has(response.status)
     ) {
+      tregResponses.add(response);
       return response;
     }
     throw await tregRefusalError(response, new URL(rawUrl).pathname);
