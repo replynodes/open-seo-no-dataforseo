@@ -23,6 +23,9 @@ const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
 const REQUEST_TIMEOUT_MS = 15_000;
 const POST_FILE_RE = /\.mdx?$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const LOCAL_DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
+const ISO_OFFSET_RE =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/;
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 
 type CalendarConfig = {
@@ -221,6 +224,10 @@ type ParsedPost = {
 function postDay(date: string, timeZone: string): string | null {
   const trimmed = date.trim();
   if (DATE_RE.test(trimmed)) return trimmed;
+  // A date-time without an offset is already local to the site.
+  if (!ISO_OFFSET_RE.test(trimmed)) {
+    return LOCAL_DATE_TIME_RE.test(trimmed) ? trimmed.slice(0, 10) : null;
+  }
   const time = Date.parse(trimmed);
   return Number.isNaN(time) ? null : todayIn(timeZone, new Date(time));
 }
