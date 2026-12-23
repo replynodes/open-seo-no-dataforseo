@@ -142,7 +142,10 @@ function columns(): GridColumn<FixQueueItem>[] {
       width: "92px",
       align: "end",
       sortable: true,
-      cell: (row) => `+${formatCount(row.potentialClicks)}`,
+      cell: (row) =>
+        row.potentialClicks < 0.5
+          ? "<1"
+          : `+${formatCount(row.potentialClicks)}`,
     },
     {
       id: "impressions",
@@ -278,7 +281,10 @@ export function FixQueuePage({
                 onRetry={() => void query.refetch()}
               />
             ) : null}
-            {data && view === "open" && openItems.length > 0 ? (
+            {data &&
+            !query.isPlaceholderData &&
+            view === "open" &&
+            openItems.length > 0 ? (
               <p className="sp-tab-note">
                 About {fmtInt(Math.round(potential))} more clicks over{" "}
                 {RANGE_LABELS[range].toLowerCase()} if these fixes work. The

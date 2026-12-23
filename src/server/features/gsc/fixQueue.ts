@@ -122,14 +122,16 @@ function scoreReasons(input: {
     ) {
       scored.push({ reason: "low_ctr", gain: impressions * (expected - ctr) });
     }
+    // Close to page one, and not already clicked like a top-5 result.
+    const target = expectedCtr(STRIKING_TARGET_POSITION);
     if (
       position >= STRIKING_MIN_POSITION &&
-      position <= STRIKING_MAX_POSITION
+      position <= STRIKING_MAX_POSITION &&
+      ctr < target
     ) {
-      const target = expectedCtr(STRIKING_TARGET_POSITION);
       scored.push({
         reason: "striking_distance",
-        gain: impressions * Math.max(target - ctr, 0),
+        gain: impressions * (target - ctr),
       });
     }
   }

@@ -46,6 +46,16 @@ describe("buildFixQueue", () => {
     expect(items[3]).toMatchObject({ impressions: 0, position: null });
   });
 
+  it("leaves out a striking-distance page already clicked like a top-5 result", () => {
+    const { items } = buildFixQueue({
+      pageRows: [row(["https://a.com/ok"], 6, 100, 8)],
+      prevPageRows: [row(["https://a.com/ok"], 6, 100, 8)],
+      queryPageRows: [],
+      pageRowLimit: 1000,
+    });
+    expect(items).toEqual([]);
+  });
+
   it("doesn't call a page declining when the previous period's rows are capped", () => {
     const { items } = buildFixQueue({
       pageRows: [row(["https://a.com/new"], 0, 10, 40)],
