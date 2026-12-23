@@ -45,6 +45,5 @@ The calendar reads `content/calendar.json` in this repo:
 ## Keeping it current
 
 Update `content/calendar.json` whenever a post is merged into the site, or its
-date changes, and deploy as usual. For ReplyNodes, Claude updates the file each
-time it merges a blog post. A test checks that every entry has a real date and
+date changes, and deploy as usual. A test checks that every entry has a real date and
 a unique slug.
