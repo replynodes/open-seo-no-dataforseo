@@ -18,15 +18,11 @@ import {
   Panel,
   PanelHead,
   SectionMessage,
-  StartSteps,
 } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { getContentCalendar } from "@/serverFunctions/contentCalendar";
 import { safeHttpUrl } from "@/shared/safe-url";
-import type {
-  ContentCalendarPost,
-  ContentCalendarResult,
-} from "@/types/schemas/contentCalendar";
+import type { ContentCalendarPost } from "@/types/schemas/contentCalendar";
 import {
   dayLabel,
   localToday,
@@ -43,7 +39,7 @@ const POSTS_PER_DAY = 3;
 const STATUS_LABEL: Record<ContentCalendarPost["status"], string> = {
   posted: "Posted",
   scheduled: "Scheduled",
-  draft: "Draft",
+  planned: "Planned",
 };
 
 export function ContentCalendarPage({
@@ -81,23 +77,16 @@ export function ContentCalendarPage({
         </SectionMessage>
       </Panel>
     );
-  } else if (result?.status === "not_configured") {
-    body = <CalendarSetup />;
-  } else if (result?.status === "error") {
+  } else if (result?.status === "other_site") {
     body = (
       <Panel>
         <SectionMessage
-          icon={WarningIcon}
-          tone="bad"
-          title={errorTitle(result)}
-          actions={
-            <RetryButton
-              pending={calendarQuery.isFetching}
-              onClick={() => void calendarQuery.refetch()}
-            />
-          }
+          size="page"
+          icon={CalendarDotsIcon}
+          title="No content plan for this project"
         >
-          {errorBody(result)}
+          The content plan in this OpenSEO install is for {result.planDomain}.
+          Open that site's project to see its calendar.
         </SectionMessage>
       </Panel>
     );
@@ -119,7 +108,7 @@ export function ContentCalendarPage({
         head={
           <PageHead
             title="Content Calendar"
-            description="Blog posts from your site's GitHub repo, by date: what's posted and what's scheduled."
+            description="The blog's publishing plan, by date: what's posted, what's scheduled and what's planned."
           />
         }
       >
@@ -127,32 +116,6 @@ export function ContentCalendarPage({
       </PageFrame>
     </div>
   );
-}
-
-function errorTitle(
-  result: Extract<ContentCalendarResult, { status: "error" }>,
-) {
-  switch (result.reason) {
-    case "unauthorized":
-      return "GitHub didn't accept the token";
-    case "not_found":
-      return "Couldn't find the posts folder";
-    case "unavailable":
-      return "GitHub didn't answer";
-  }
-}
-
-function errorBody(
-  result: Extract<ContentCalendarResult, { status: "error" }>,
-) {
-  switch (result.reason) {
-    case "unauthorized":
-      return `Check that CONTENT_CALENDAR_GITHUB_TOKEN is current and can read the contents of ${result.repo}.`;
-    case "not_found":
-      return `Check CONTENT_CALENDAR_GITHUB_REPO, the branch and the posts folder, and that the token can read ${result.repo}.`;
-    case "unavailable":
-      return "The request to GitHub failed or timed out. Try again in a minute.";
-  }
 }
 
 function RetryButton({
@@ -171,38 +134,6 @@ function RetryButton({
     >
       Try again
     </Btn>
-  );
-}
-
-function CalendarSetup() {
-  return (
-    <Panel>
-      <SectionMessage
-        size="page"
-        icon={CalendarDotsIcon}
-        title="Connect your blog's GitHub repo"
-      >
-        The calendar reads your posts' dates straight from the repo, so a
-        published post dated today or earlier shows as posted and a later one as
-        scheduled. Set these on the server and restart it.
-      </SectionMessage>
-      <StartSteps
-        steps={[
-          {
-            title: "Repo and token",
-            body: "CONTENT_CALENDAR_GITHUB_REPO (owner/name) and CONTENT_CALENDAR_GITHUB_TOKEN, a token that can read the repo's contents.",
-          },
-          {
-            title: "Where posts live",
-            body: "CONTENT_CALENDAR_POSTS_PATH (default content/blog) and CONTENT_CALENDAR_GITHUB_BRANCH (default main).",
-          },
-          {
-            title: "Links and days",
-            body: "CONTENT_CALENDAR_POST_URL, like https://example.com/blog/{slug}/, and CONTENT_CALENDAR_TIME_ZONE (default UTC).",
-          },
-        ]}
-      />
-    </Panel>
   );
 }
 
@@ -234,7 +165,7 @@ function CalendarPanel({
   const counts = {
     posted: inMonth.filter((post) => post.status === "posted").length,
     scheduled: inMonth.filter((post) => post.status === "scheduled").length,
-    draft: inMonth.filter((post) => post.status === "draft").length,
+    planned: inMonth.filter((post) => post.status === "planned").length,
   };
 
   return (
@@ -281,7 +212,7 @@ function CalendarPanel({
           >
             {fmtInt(counts.posted)} posted · {fmtInt(counts.scheduled)}{" "}
             scheduled
-            {counts.draft > 0 ? ` · ${fmtInt(counts.draft)} drafts` : ""}
+            {counts.planned > 0 ? ` · ${fmtInt(counts.planned)} planned` : ""}
           </span>
         ) : (
           <span className="o-sr" role="status">
@@ -346,7 +277,7 @@ function CalendarDay({
       {shown.length > 0 ? (
         <ul className="o-cal-posts">
           {shown.map((post) => (
-            <PostChip key={post.sourceUrl} post={post} />
+            <PostChip key={post.slug} post={post} />
           ))}
         </ul>
       ) : null}
@@ -364,7 +295,7 @@ function CalendarDay({
 }
 
 function PostChip({ post }: { post: ContentCalendarPost }) {
-  const href = safeHttpUrl(post.liveUrl ?? post.sourceUrl);
+  const href = post.liveUrl ? safeHttpUrl(post.liveUrl) : null;
   const keyword = post.keyword;
   return (
     <li className="o-cal-post" data-status={post.status}>
@@ -374,11 +305,7 @@ function PostChip({ post }: { post: ContentCalendarPost }) {
           href={href}
           target="_blank"
           rel="noreferrer"
-          title={
-            post.liveUrl
-              ? `${post.title} (opens the live post)`
-              : `${post.title} (opens the file on GitHub)`
-          }
+          title={`${post.title} (opens the live post)`}
         >
           {post.title}
         </a>

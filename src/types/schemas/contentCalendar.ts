@@ -13,7 +13,7 @@ export const contentCalendarSearchSchema = z.object({
     .catch(undefined),
 });
 
-export type ContentCalendarPostStatus = "posted" | "scheduled" | "draft";
+export type ContentCalendarPostStatus = "posted" | "scheduled" | "planned";
 
 export type ContentCalendarKeyword = {
   keyword: string;
@@ -24,29 +24,21 @@ export type ContentCalendarKeyword = {
 export type ContentCalendarPost = {
   slug: string;
   title: string;
-  /** YYYY-MM-DD, a day in the calendar's time zone. */
+  /** YYYY-MM-DD, a day in the plan's time zone. */
   date: string;
   status: ContentCalendarPostStatus;
   /** The live page, for posted posts. */
   liveUrl: string | null;
-  /** The source file on GitHub. */
-  sourceUrl: string;
   keyword: ContentCalendarKeyword | null;
 };
 
 export type ContentCalendarResult =
-  | { status: "not_configured" }
-  | {
-      status: "error";
-      reason: "unauthorized" | "not_found" | "unavailable";
-      repo: string;
-    }
+  /** The plan is for another site than this project's. */
+  | { status: "other_site"; planDomain: string }
   | {
       status: "ok";
-      repo: string;
-      branch: string;
-      path: string;
-      /** Today in the calendar's time zone, YYYY-MM-DD. */
+      domain: string;
+      /** Today in the plan's time zone, YYYY-MM-DD. */
       today: string;
       timeZone: string;
       posts: ContentCalendarPost[];
