@@ -241,14 +241,17 @@ type DataforseoRequestOptions = {
 
 /**
  * Gives tasks served by treg the `cost` it leaves out, which billing requires.
- * The charge covers the whole call, so the first task carries it.
+ * The charge covers the whole call, so the first task carries it. Anything
+ * that parses a DataForSEO response body itself must call this before billing.
  */
-function fillTregCost(
-  tasks: DataforseoTaskLike[] | null | undefined,
-  chargeUsd: number,
-) {
-  if (!tasks || tasks.some((task) => typeof task.cost === "number")) return;
-  tasks.forEach((task, index) => {
+export function fillTregCost(
+  response: Response,
+  body: DataforseoResponseLike<DataforseoTaskLike>,
+): void {
+  const chargeUsd = tregChargeUsd(response);
+  if (chargeUsd === null || !body.tasks) return;
+  if (body.tasks.some((task) => typeof task.cost === "number")) return;
+  body.tasks.forEach((task, index) => {
     task.cost = index === 0 ? chargeUsd : 0;
   });
 }
@@ -287,8 +290,7 @@ async function requestDataforseo<TTask extends DataforseoTaskLike>(
     if (text === "") return null;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the task type is the caller's claim about the payload; billing metadata and item fields are validated downstream (envelope.ts + section Zod schemas)
     const parsed = JSON.parse(text) as DataforseoResponseLike<TTask>;
-    const tregCharge = tregChargeUsd(response);
-    if (tregCharge !== null) fillTregCost(parsed.tasks, tregCharge);
+    fillTregCost(response, parsed);
     warnIfUpstreamResponseFailed(parsed, operation);
     return parsed;
   });
