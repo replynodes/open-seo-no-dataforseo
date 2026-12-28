@@ -10,6 +10,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
 
 import { dataforseoGet, dataforseoPost } from "@/server/lib/dataforseo/core";
 import { fetchKeywordSuggestions } from "@/server/lib/dataforseo/labs";
+import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -119,5 +120,42 @@ describe("DataForSEO through treg", () => {
 
     expect(response.data).toEqual([{ keyword: "company enrichment api" }]);
     expect(response.billing.costUsd).toBeCloseTo(costUsd);
+  });
+
+  // Lighthouse reads its own response body, apart from every other call.
+  it("keeps a Lighthouse result without a cost", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockImplementation(async () =>
+        Response.json(
+          {
+            status_code: 20000,
+            tasks: [
+              {
+                status_code: 20000,
+                path: ["v3", "on_page", "lighthouse", "live", "json"],
+                result: [
+                  {
+                    requestedUrl: "https://example.com/",
+                    finalUrl: "https://example.com/",
+                    categories: { performance: { score: 0.9, auditRefs: [] } },
+                    audits: {},
+                  },
+                ],
+              },
+            ],
+          },
+          { headers: { "X-Treg-Cost-Micro": "4250" } },
+        ),
+      ),
+    );
+
+    const response = await fetchLighthouseResult({
+      url: "https://example.com/",
+      strategy: "mobile",
+    });
+
+    expect(response.data.scores.performance).toBe(90);
+    expect(response.billing.costUsd).toBeCloseTo(0.00425);
   });
 });
