@@ -9,8 +9,8 @@ import { SkeletonRows } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import type { ActionResult } from "./schema";
 
-// Running a button. Each result is said under it and, when it went through, in
-// a toast: the card may move and take the panel with it.
+// Running a button. Each result is said under it and in a toast: the card may
+// move and take the panel with it.
 
 export function useAction(projectId: string) {
   const client = useQueryClient();
@@ -23,6 +23,8 @@ export function useAction(projectId: string) {
     onSuccess: (done) => {
       setResult(done);
       if (done.ok) toast.success(done.message);
+      // The line under the buttons can be below the fold on a phone.
+      else toast.error(done.message);
     },
     onError: (error) =>
       setResult({

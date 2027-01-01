@@ -619,6 +619,9 @@
 }
 .o-area-content-pipeline .cp-form textarea {
   width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--o-line-2);
+  border-radius: 8px;
 }
 .o-area-content-pipeline .cp-diff {
   width: 100%;
