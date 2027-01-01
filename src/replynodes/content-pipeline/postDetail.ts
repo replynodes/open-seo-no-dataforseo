@@ -153,6 +153,8 @@ export async function getPost(
       column: issue.column,
       state: issue.state,
       briefUnreadable: issue.brief === null,
+      open: issue.open,
+      check: issue.check,
       keywords: issue.keyword
         ? [
             {

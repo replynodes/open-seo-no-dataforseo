@@ -1,23 +1,56 @@
 # Content Pipeline
 
-A read-only board of the blog's posts, from idea to results: **Ideas**,
+A board of the blog's posts, from idea to results: **Ideas**,
 **Drafting**, **AI Review**, **Your Approval** and **Watching**. It reads GitHub
-issues and pull requests, your saved keywords and Search Console. It writes
-nothing and spends no credits.
+issues and pull requests, your saved keywords and Search Console. It stores
+nothing and spends no credits. Its [buttons](#the-buttons) write to that one
+GitHub repository.
 
 It works on self-hosted deployments, in the project whose domain matches
 `domain` in `content/calendar.json`.
 
 ## Settings
 
-| Setting              | What it is                                                      |
-| -------------------- | --------------------------------------------------------------- |
-| `BOARD_GITHUB_REPO`  | `owner/name` of the repository with the post issues             |
-| `BOARD_GITHUB_TOKEN` | A token that can read that repository's issues, pulls and files |
-| `BOARD_MAX_DRAFTS`   | How many drafts at once the board counts against. Default 5     |
+| Setting              | What it is                                                  |
+| -------------------- | ----------------------------------------------------------- |
+| `BOARD_GITHUB_REPO`  | `owner/name` of the repository with the post issues         |
+| `BOARD_GITHUB_TOKEN` | A token for that one repository (see below)                 |
+| `BOARD_MAX_DRAFTS`   | How many drafts at once the board counts against. Default 5 |
 
-Use a fine-grained token limited to that one repository, with read-only
-access to Contents, Issues and Pull requests.
+Use a fine-grained token limited to that one repository, with **read and
+write** access to Contents, Issues and Pull requests. Read access to Checks is
+optional; without it, an approval needs GitHub to report the pull request as
+clean. A read-only token still shows the board, with the buttons hidden and the
+reason above it.
+
+The blog watcher only acts on labels set by the accounts it allows, so the
+token's account has to be one of them.
+
+## The buttons
+
+They show to members who may work on the project. Every press is checked again
+on the server, which takes an issue number, slug or keyword and what you typed,
+and reads the rest from GitHub.
+
+| Button               | Where                           | What it does                                                     |
+| -------------------- | ------------------------------- | ---------------------------------------------------------------- |
+| Approve keyword      | An idea                         | Opens the brief's form. Nothing is saved until "Write post".     |
+| Write post           | An idea                         | Creates an issue with the brief, labelled `post`, `post:queued`. |
+| Plan a rewrite       | A live post                     | Same, with kind `rewrite`, your reason and the last 28 days.     |
+| Approve and schedule | Your Approval                   | Sets the date on the branch, then merges that commit.            |
+| Ask for changes      | Your Approval                   | Comments on the pull request, then adds `post:changes`.          |
+| Check again          | A post published with a problem | Adds `post:check`.                                               |
+
+- **One issue per keyword:** "Write post" is refused while an issue for the
+  keyword is open. "Plan a rewrite" is refused while one is open for the post.
+- **Draft limit:** both are off at `BOARD_MAX_DRAFTS` drafts.
+- **Approving** shows the diff first. A new post takes the date you pick; a
+  rewrite or edit keeps its date and gets `lastModified`. Nothing else in the
+  file changes. It is refused if the branch has changed since the AI review,
+  if checks fail or are still running, or if there is no review. It is the only
+  thing that merges.
+- **Half-done presses** say what was and wasn't done. If the date was set but
+  the merge failed, pressing again finishes it.
 
 ## What the repository holds
 

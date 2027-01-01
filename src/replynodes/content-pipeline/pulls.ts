@@ -24,3 +24,13 @@ export async function findPulls(
   }
   return found;
 }
+
+/** The open pull request on the issue's post/ branch, in this repository. */
+export async function findOpenPull(
+  github: BoardGithub,
+  repo: string,
+  issueNumber: number,
+) {
+  const pull = (await findPulls(github, repo, [issueNumber])).get(issueNumber);
+  return pull?.state === "open" ? pull : null;
+}

@@ -20,6 +20,7 @@ import {
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { COLUMN_TITLE } from "./labels";
 import { Idea, Post } from "./Cards";
+import type { Gate } from "./Actions";
 import { PostPanel, type Selection } from "./PostPanel";
 import type { Column, PipelineBoard, PipelineSearch } from "./schema";
 import { getPipelineBoard } from "./serverFunctions";
@@ -122,7 +123,7 @@ export function ContentPipelinePage({
           >
             Set {result.missing.join(" and ")} on the server, then reload this
             page. The token needs read access to that repository's issues, pull
-            requests and contents.
+            requests and contents, and write access for the buttons.
           </SectionMessage>
         ) : result.status === "unavailable" ? (
           <SectionMessage
@@ -245,10 +246,21 @@ export function ContentPipelinePage({
       <PostPanel
         projectId={projectId}
         selected={board ? selection(board, open) : null}
+        gate={gateOf(board)}
         onClose={() => show({})}
       />
     </div>
   );
+}
+
+function gateOf(board: Board | null): Gate {
+  const full = board && board.drafts >= board.maxDrafts;
+  return {
+    canWrite: board?.noWrite === null,
+    atLimit: full
+      ? `You're at the draft limit: ${board.drafts} of ${board.maxDrafts} drafts.`
+      : null,
+  };
 }
 
 function selection(board: Board, open: PipelineSearch): Selection | null {
@@ -265,12 +277,18 @@ function selection(board: Board, open: PipelineSearch): Selection | null {
 }
 
 function BoardNotes({ projectId, board }: { projectId: string; board: Board }) {
-  const { searchConsole, topicsUnreadable, refreshError } = board;
-  if (searchConsole === "ok" && !topicsUnreadable && !refreshError) {
+  const { searchConsole, topicsUnreadable, refreshError, noWrite } = board;
+  if (
+    searchConsole === "ok" &&
+    !topicsUnreadable &&
+    !refreshError &&
+    !noWrite
+  ) {
     return null;
   }
   return (
     <p className="cp-notes">
+      {noWrite ? <span>Buttons are hidden. {noWrite}</span> : null}
       {refreshError ? (
         <span role="status">
           The board couldn’t refresh, so this is the last one read.{" "}

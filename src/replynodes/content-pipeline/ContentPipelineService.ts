@@ -1,5 +1,4 @@
 import { chunk } from "remeda";
-import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import {
   GSC_API_MAX_ROW_LIMIT,
   resolveDateRange,
@@ -10,14 +9,11 @@ import {
   countDrafts,
   latestPerSlug,
   latestRewrite,
-  parseTopics,
-  rankIdeas,
-  readIssue,
-  withPull,
   type PostIssue,
 } from "./board";
 import {
   connect,
+  noWriteReason,
   futureDate,
   liveUrlFor,
   savedKeywords,
@@ -26,7 +22,7 @@ import {
 } from "./access";
 import { BoardGithubError, type BoardGithub } from "./github";
 import { getPerformance, getPost } from "./postDetail";
-import { findPulls } from "./pulls";
+import { maxDrafts, rankAllIdeas, readPostIssues, TOPICS_PATH } from "./issues";
 import { listPublished, type Published } from "./published";
 import type { PipelineBoard, PostCard, RewriteNote } from "./schema";
 import { pageKey, sumRows } from "./stats";
@@ -35,15 +31,8 @@ import { ageNote, watchingOrder, withoutFiled } from "./watching";
 // The Content Pipeline board: read-only, from GitHub issues and pull requests,
 // saved keywords and Search Console. Nothing is stored and nothing is paid for.
 
-const TOPICS_PATH = "content/strategy/seo-topics.yaml";
 const REWRITES_DIR = "content/strategy/rewrites";
-const DEFAULT_MAX_DRAFTS = 5;
 const IDEAS_SHOWN = 50;
-async function maxDrafts(): Promise<number> {
-  const value = Number(await getOptionalEnvValue("BOARD_MAX_DRAFTS"));
-  return Number.isInteger(value) && value > 0 ? value : DEFAULT_MAX_DRAFTS;
-}
-
 /** 28-day stats of every page, by page key. */
 async function pageStats(projectId: string) {
   try {
@@ -172,28 +161,12 @@ async function loadBoard(project: Project): Promise<PipelineBoard> {
   const { github, repo } = connection;
 
   try {
-    const [rawIssues, topicsFile, saved, published] = await Promise.all([
-      github.listPostIssues(),
+    const [issues, topicsFile, saved, published] = await Promise.all([
+      readPostIssues(github, repo),
       github.readFile(TOPICS_PATH),
       savedKeywords(project.projectId),
       listPublished(github),
     ]);
-    const read = rawIssues.map(readIssue);
-    const pulls = await findPulls(
-      github,
-      repo,
-      read
-        .filter(
-          (issue) =>
-            !issue.slug &&
-            !issue.smallKind &&
-            (issue.column === "watching" || issue.column === "approval"),
-        )
-        .map((issue) => issue.number),
-    );
-    const issues = read.map((issue) =>
-      withPull(issue, pulls.get(issue.number)),
-    );
     const open = issues.filter(
       (issue) => issue.open && issue.column !== "watching",
     );
@@ -207,9 +180,10 @@ async function loadBoard(project: Project): Promise<PipelineBoard> {
     const filed = [...open, ...live].filter(hasColumn);
     const unfiled = withoutFiled(published, [...active, ...live]);
     const slugs = [...live, ...unfiled].flatMap((post) => post.slug ?? []);
-    const [notes, stats] = await Promise.all([
+    const [notes, stats, noWrite] = await Promise.all([
       rewriteNotes(github, [...new Set(slugs)]),
       pageStats(project.projectId),
+      noWriteReason(github),
     ]);
 
     const posts = [
@@ -223,15 +197,11 @@ async function loadBoard(project: Project): Promise<PipelineBoard> {
         : 0,
     );
 
-    const topics = topicsFile === null ? undefined : parseTopics(topicsFile);
-    const ideas = rankIdeas({
+    const { ideas, topicsUnreadable } = rankAllIdeas({
       saved,
-      topics: topics?.approved ?? [],
-      published: topics?.published ?? [],
-      posts: [
-        ...issues.filter((issue) => issue.column),
-        ...published.map((post) => ({ ...post, keyword: null })),
-      ],
+      topicsFile,
+      issues,
+      published,
     });
 
     return {
@@ -242,7 +212,8 @@ async function loadBoard(project: Project): Promise<PipelineBoard> {
       drafts: countDrafts(issues),
       maxDrafts: await maxDrafts(),
       searchConsole: stats.status,
-      topicsUnreadable: topics === null,
+      topicsUnreadable,
+      noWrite,
     };
   } catch (error) {
     if (error instanceof BoardGithubError) {

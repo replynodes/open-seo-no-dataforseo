@@ -601,3 +601,41 @@
     display: none;
   }
 }
+
+/* The side panel's buttons and their short forms. */
+.o-area-content-pipeline .cp-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+}
+.o-area-content-pipeline .cp-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  font-size: var(--o-t-sm);
+}
+.o-area-content-pipeline .cp-form textarea {
+  width: 100%;
+}
+.o-area-content-pipeline .cp-diff {
+  width: 100%;
+}
+.o-area-content-pipeline .cp-diff summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  font-size: var(--o-t-sm);
+}
+.o-area-content-pipeline .cp-diff pre {
+  max-height: 320px;
+  margin: 6px 0 0;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--o-line);
+  border-radius: 8px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
