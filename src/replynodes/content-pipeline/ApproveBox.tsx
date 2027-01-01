@@ -58,11 +58,7 @@ export function ApproveBox({
           <summary>
             {file.path} <span className="cp-sub">{file.status}</span>
           </summary>
-          {file.patch === null ? (
-            <p className="cp-warn">Not shown: open the pull request.</p>
-          ) : (
-            <pre>{file.patch}</pre>
-          )}
+          <pre>{file.patch}</pre>
         </details>
       ))}
       {shown.isNew ? (

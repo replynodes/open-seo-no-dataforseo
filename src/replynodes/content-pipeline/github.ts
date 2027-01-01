@@ -9,6 +9,12 @@ const PER_PAGE = 100;
 /** A message that is safe to show: it never carries the token or a body. */
 export class BoardGithubError extends Error {}
 
+/** A write GitHub didn't answer: it may or may not have happened. */
+export class BoardUnknownError extends BoardGithubError {}
+
+const UNKNOWN =
+  "GitHub didn't answer, so it may or may not have happened. Check GitHub before pressing again.";
+
 const issueSchema = z.object({
   number: z.number().int(),
   title: z.string(),
@@ -147,7 +153,10 @@ export function createBoardGithub(config: { repo: string; token: string }) {
     body: unknown,
     schema: z.ZodType<T>,
   ): Promise<T> {
-    const response = await send(path, { method, body });
+    const response = await send(path, { method, body }).catch(() => null);
+    if (!response || response.status >= 500) {
+      throw new BoardUnknownError(UNKNOWN);
+    }
     const data: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       const said = messageSchema.safeParse(data);

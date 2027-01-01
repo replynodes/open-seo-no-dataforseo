@@ -1,5 +1,9 @@
 import { connect, noWriteReason, type Project } from "./access";
-import { BoardGithubError, type BoardGithub } from "./github";
+import {
+  BoardGithubError,
+  BoardUnknownError,
+  type BoardGithub,
+} from "./github";
 
 // Every button goes through here.
 
@@ -12,8 +16,8 @@ const busy = new Set<string>();
 
 /**
  * Runs one button's work with a token that can write. `lock` is held while it
- * runs. A GitHub error here means nothing was written yet: each action reports
- * its own half-done states.
+ * runs. A GitHub error here means nothing was written yet, unless the write got no
+ * answer: each action reports its own half-done states.
  */
 export async function withGithub<T>(
   project: Project,
@@ -35,7 +39,11 @@ export async function withGithub<T>(
     return await work(connection.github, connection.repo);
   } catch (error) {
     if (!(error instanceof BoardGithubError)) throw error;
-    return refuse(`Nothing was changed. ${error.message}`);
+    return refuse(
+      error instanceof BoardUnknownError
+        ? error.message
+        : `Nothing was changed. ${error.message}`,
+    );
   } finally {
     if (key) busy.delete(key);
   }

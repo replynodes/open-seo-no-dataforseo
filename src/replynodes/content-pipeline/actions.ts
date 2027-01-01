@@ -4,9 +4,14 @@ import { withGscConnection } from "@/server/features/gsc/services/searchPerforma
 import { normalizeKeyword } from "@/shared/keyword-text";
 import { liveUrlFor, futureDate, savedKeywords, type Project } from "./access";
 import { countDrafts, toSlug } from "./board";
-import { BoardGithubError, type BoardGithub } from "./github";
+import {
+  BoardGithubError,
+  BoardUnknownError,
+  type BoardGithub,
+} from "./github";
 import { maxDrafts, rankAllIdeas, readPostIssues, TOPICS_PATH } from "./issues";
 import { findPublished, listPublished } from "./published";
+import { latestReview } from "./review";
 import { findOpenPull } from "./pulls";
 import { LINK_RE, type ActionForm, type ActionResult } from "./schema";
 import { refuse, withGithub } from "./session";
@@ -299,14 +304,28 @@ export function askForChanges(
     }
     const pull = (await findOpenPull(github, repo, issueNumber))?.number;
     if (!pull) return refuse("This post has no open pull request.");
+    const head = (await github.getPull(pull))?.head.sha ?? "";
+    const review = await latestReview(
+      await github.listComments(pull),
+      head,
+      (login) => github.canWrite(login),
+    );
+    // The watcher gives up on a branch holding commits it didn't make.
+    if (review?.status === "ok" && review.outdated) {
+      return refuse(
+        "Nothing was changed. The branch has a commit made after the review, so the watcher would stop. Approve it, or change it on GitHub.",
+      );
+    }
     // A comment must not pass for the watcher's review.
     await github.comment(pull, note.replaceAll("<!--", "<! --"));
     try {
       await github.addLabel(issueNumber, "post:changes");
     } catch (error) {
       if (!(error instanceof BoardGithubError)) throw error;
+      const added =
+        error instanceof BoardUnknownError ? "may not be" : "was NOT";
       return refuse(
-        `Your note is on pull request #${pull}, but post:changes was NOT added. Add it on GitHub. ${error.message}`,
+        `Your note is on pull request #${pull}, but post:changes ${added} added. Add it on GitHub. ${error.message}`,
       );
     }
     return {

@@ -215,6 +215,13 @@ describe("Approve and schedule", () => {
     expect(github.writes).toEqual([]);
   });
 
+  it("merges nothing it couldn't show", async () => {
+    ready();
+    github.noPatch = true;
+    expect((await press()).message).toMatch("too large to show");
+    expect(github.writes).toEqual([]);
+  });
+
   it("refuses a date in the past", async () => {
     ready();
     expect((await press("2020-01-01")).message).toMatch("later date");
@@ -228,6 +235,13 @@ describe("Ask for changes", () => {
     expect(await ask()).toMatchObject({ ok: true });
     expect(github.comments[12].at(-1)?.body).toBe("Shorter intro");
     expect(github.issues[0].labels).toContain("post:changes");
+  });
+
+  it("refuses after an approval left its own commit on the branch", async () => {
+    ready();
+    github.failing = "PUT merge";
+    await press();
+    expect((await ask()).message).toMatch("the watcher would stop");
   });
 
   it("says the label is missing when only the note got through", async () => {

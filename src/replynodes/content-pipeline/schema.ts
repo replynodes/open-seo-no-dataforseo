@@ -260,5 +260,5 @@ export type Approval =
       head: string;
       date: string;
       today: string;
-      files: { path: string; status: string; patch: string | null }[];
+      files: { path: string; status: string; patch: string }[];
     };

@@ -1,5 +1,9 @@
 import { siteToday, type Project } from "./access";
-import { BoardGithubError, type BoardGithub } from "./github";
+import {
+  BoardGithubError,
+  BoardUnknownError,
+  type BoardGithub,
+} from "./github";
 import { setDate, withoutDates } from "./frontMatter";
 import { readPostIssues } from "./issues";
 import { postPath } from "./postText";
@@ -10,7 +14,6 @@ import { refuse, withGithub } from "./session";
 
 // "Approve and schedule": the only thing in this app that merges.
 
-const MAX_PATCH = 20_000;
 const PASSING = new Set(["success", "neutral", "skipped"]);
 
 /** The pull request waiting for approval, at the commit on screen. */
@@ -38,6 +41,8 @@ async function waitingPost(
   return {
     ok: true as const,
     isNew: issue.brief.kind === "new",
+    // The watcher posts no review of a small fix: the owner is the reviewer.
+    needsReview: issue.brief.kind !== "fix",
     pull,
     path: postPath(issue.slug),
     method: settings.allow_squash_merge
@@ -53,6 +58,7 @@ type Waiting = Extract<Awaited<ReturnType<typeof waitingPost>>, { ok: true }>;
  * is an approval whose merge did not go through.
  */
 async function movedSinceReview(github: BoardGithub, found: Waiting) {
+  if (!found.needsReview) return null;
   const { pull, path } = found;
   const head = pull.head.sha;
   const review = await latestReview(
@@ -102,6 +108,25 @@ async function checksRefusal(github: BoardGithub, found: Waiting) {
     : null;
 }
 
+/**
+ * Every changed file with its whole diff. Nothing merges that couldn't be
+ * shown, so a file GitHub gives no diff for is a refusal.
+ */
+async function changedFiles(github: BoardGithub, found: Waiting) {
+  const files = await github.listPullFiles(found.pull.number);
+  if (files.length >= 100) {
+    return refuse("Too many files to show. Merge it on GitHub.");
+  }
+  const shown = files.flatMap((file) =>
+    file.patch
+      ? { path: file.filename, status: file.status, patch: file.patch }
+      : [],
+  );
+  return shown.length === files.length
+    ? { ok: true as const, files: shown }
+    : refuse("A change is too large to show here. Merge it on GitHub.");
+}
+
 export function approval(
   project: Project,
   input: { issueNumber: number },
@@ -111,14 +136,12 @@ export function approval(
     if (!found.ok) return found;
     const moved = await movedSinceReview(github, found);
     if (moved) return refuse(moved);
-    const [files, file] = await Promise.all([
-      github.listPullFiles(found.pull.number),
+    const [changed, file] = await Promise.all([
+      changedFiles(github, found),
       github.readBlob(found.path, found.pull.head.sha),
     ]);
     if (!file) return refuse(`${found.path} isn't on the branch.`);
-    if (files.length >= 100) {
-      return refuse("Too many files to show. Merge it on GitHub.");
-    }
+    if (!changed.ok) return changed;
     const written = /^date:\s*["']?(\d{4}-\d{2}-\d{2})/m.exec(file.text)?.[1];
     const today = siteToday();
     return {
@@ -127,11 +150,7 @@ export function approval(
       head: found.pull.head.sha,
       date: written && written > today ? written : today,
       today,
-      files: files.map((entry) => ({
-        path: entry.filename,
-        status: entry.status,
-        patch: entry.patch?.slice(0, MAX_PATCH) ?? null,
-      })),
+      files: changed.files,
     };
   });
 }
@@ -179,6 +198,8 @@ export function approve(
       (await movedSinceReview(github, found)) ??
       (await checksRefusal(github, found));
     if (refusal) return refuse(`Nothing was changed. ${refusal}`);
+    const changed = await changedFiles(github, found);
+    if (!changed.ok) return refuse(`Nothing was changed. ${changed.message}`);
 
     const today = siteToday();
     const date = found.isNew ? input.date : today;
@@ -203,8 +224,12 @@ export function approve(
         committed.head === seenHead
           ? "The date was already right."
           : "The date is set on the branch.";
+      const merged =
+        error instanceof BoardUnknownError
+          ? "may or may not be merged"
+          : "was NOT merged";
       return refuse(
-        `${dated} Pull request #${found.pull.number} was NOT merged. ${error.message}`,
+        `${dated} Pull request #${found.pull.number} ${merged}. ${error.message}`,
       );
     }
     return {

@@ -57,8 +57,8 @@ Paths under `ai-visibility/` are in `src/server/features/ai-visibility/`.
 - When treg reports no cost for a task, each task of the call gets an equal
   share of treg's charge, or zero without one. A task rejected from a charged
   batch counts as charged, so it is not sent and paid for again.
-- Fix Queue, Content Calendar and the Content Pipeline board only read, so read-only
-  members can open them.
+- Fix Queue, Content Calendar and the Content Pipeline board only read, so
+  read-only members can open them. The board's buttons need work access.
 - The Content Pipeline shows on self-hosted deployments only, in the project of
   the site in `content/calendar.json`.
 

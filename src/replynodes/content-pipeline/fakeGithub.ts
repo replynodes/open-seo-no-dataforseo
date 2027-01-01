@@ -41,6 +41,8 @@ export function fakeGithub(repo: string) {
     blog: [] as string[],
     checks: [] as { status: string; conclusion: string }[],
     readOnly: false,
+    /** A changed file GitHub gives no diff for. */
+    noPatch: false,
     /** A request that answers with an error. */
     failing: null as string | null,
     writes: [] as string[],
@@ -134,7 +136,7 @@ export function fakeGithub(repo: string) {
         Object.keys(state.files[pull.sha]).map((filename) => ({
           filename,
           status: "added",
-          patch: "+text",
+          patch: state.noPatch ? null : "+text",
         })),
       );
     }

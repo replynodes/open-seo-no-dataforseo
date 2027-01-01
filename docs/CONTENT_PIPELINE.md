@@ -48,9 +48,11 @@ and reads the rest from GitHub.
   rewrite or edit keeps its date and gets `lastModified`. Nothing else in the
   file changes. It is refused if the branch has changed since the AI review,
   if checks fail or are still running, or if there is no review. It is the only
-  thing that merges.
+  thing that merges. It is also refused when a change is too large to show. A
+  small fix has no AI review: you are the reviewer.
 - **Half-done presses** say what was and wasn't done. If the date was set but
-  the merge failed, pressing again finishes it.
+  the merge failed, pressing again finishes it; "Ask for changes" no longer
+  works on that branch, because the watcher stops at commits it didn't make.
 
 ## What the repository holds
 
