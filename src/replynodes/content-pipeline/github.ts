@@ -166,10 +166,9 @@ export function createBoardGithub(config: { repo: string; token: string }) {
           : errorMessage(response.status),
       );
     }
+    // It went through, whatever became of the answer.
     const parsed = schema.safeParse(data);
-    if (!parsed.success) {
-      throw new BoardGithubError("GitHub sent a response we could not read.");
-    }
+    if (!parsed.success) throw new BoardUnknownError(UNKNOWN);
     return parsed.data;
   }
 

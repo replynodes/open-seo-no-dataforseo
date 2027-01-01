@@ -302,6 +302,11 @@ export function askForChanges(
     if (!issue?.open || issue.column !== "approval") {
       return refuse("This post isn't waiting for your approval.");
     }
+    if (issue.smallKind) {
+      return refuse(
+        "The watcher makes no changes to a small fix or your own edit. Change it on GitHub.",
+      );
+    }
     const pull = (await findOpenPull(github, repo, issueNumber))?.number;
     if (!pull) return refuse("This post has no open pull request.");
     const head = (await github.getPull(pull))?.head.sha ?? "";

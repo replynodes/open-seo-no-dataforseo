@@ -251,6 +251,7 @@ function PanelBody({
               state={state ?? null}
               isOpen={post.issue?.open ?? false}
               problem={post.issue?.check === "problem"}
+              small={Boolean(post.issue?.smallKind)}
               live={post.liveUrl !== null}
               gate={gate}
             />

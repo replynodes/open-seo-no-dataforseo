@@ -53,6 +53,7 @@ export function PostActions({
   state,
   isOpen,
   problem,
+  small,
   live,
   gate,
 }: {
@@ -63,6 +64,8 @@ export function PostActions({
   state: PostState | null;
   isOpen: boolean;
   problem: boolean;
+  /** A small fix or an owner edit: the watcher takes no change requests. */
+  small: boolean;
   live: boolean;
   gate: Gate;
 }) {
@@ -84,11 +87,13 @@ export function PostActions({
             issueNumber={issueNumber}
             action={action}
           />
-          <ChangesBox
-            projectId={projectId}
-            issueNumber={issueNumber}
-            action={action}
-          />
+          {small ? null : (
+            <ChangesBox
+              projectId={projectId}
+              issueNumber={issueNumber}
+              action={action}
+            />
+          )}
         </>
       ) : null}
       {recheck ? (

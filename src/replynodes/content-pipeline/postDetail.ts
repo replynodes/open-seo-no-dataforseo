@@ -155,6 +155,7 @@ export async function getPost(
       briefUnreadable: issue.brief === null,
       open: issue.open,
       check: issue.check,
+      smallKind: issue.smallKind,
       keywords: issue.keyword
         ? [
             {

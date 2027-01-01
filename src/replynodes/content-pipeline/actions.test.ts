@@ -142,7 +142,7 @@ const draft = (date: string) =>
   `---\ntitle: "New"\ndate: "${date}"\nlastModified: "2026-01-01"\n---\n\nBody\n`;
 
 /** Issue 7, ready, with a reviewed pull request on its branch. */
-function ready(kind: "new" | "rewrite" = "new") {
+function ready(kind: "new" | "rewrite" | "fix" = "new") {
   github.addIssue(7, ["post:ready"], { kind });
   github.addPull(12, "post/7-new-post", { [POST]: draft("2026-01-01") });
 }
@@ -242,6 +242,12 @@ describe("Ask for changes", () => {
     github.failing = "PUT merge";
     await press();
     expect((await ask()).message).toMatch("the watcher would stop");
+  });
+
+  it("asks nothing of the watcher for a small fix", async () => {
+    ready("fix");
+    expect((await ask()).message).toMatch("no changes to a small fix");
+    expect(github.writes).toEqual([]);
   });
 
   it("says the label is missing when only the note got through", async () => {

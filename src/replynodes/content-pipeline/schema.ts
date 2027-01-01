@@ -134,6 +134,7 @@ export type PipelinePost = {
     briefUnreadable: boolean;
     open: boolean;
     check: "ok" | "problem" | null;
+    smallKind: "fix" | "edit" | null;
     keywords: {
       keyword: string;
       intent: KeywordIntent;
