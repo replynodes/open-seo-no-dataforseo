@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepository";
-import { collectAiLiveBatch } from "./aiVisibilityCollection";
-import { configuration, customer } from "./aiVisibilityTestFixtures";
+import { AiVisibilityRepository as repo } from "@/server/features/ai-visibility/repositories/AiVisibilityRepository";
+import { collectAiLiveBatch } from "@/server/features/ai-visibility/services/aiVisibilityCollection";
+import {
+  configuration,
+  customer,
+} from "@/server/features/ai-visibility/services/aiVisibilityTestFixtures";
 
 const { testDb, dataforseo } = await vi.hoisted(async () => {
-  const { createAiVisibilityTestDb } = await import("../aiVisibilityTestDb");
+  const { createAiVisibilityTestDb } =
+    await import("@/server/features/ai-visibility/aiVisibilityTestDb");
   return {
     testDb: await createAiVisibilityTestDb(),
     dataforseo: { llmResponse: vi.fn() },
@@ -96,6 +100,7 @@ describe("OpenRouter answer collection", () => {
       });
     });
     vi.stubGlobal("fetch", fetchMock);
+    const warn = vi.spyOn(console, "warn");
 
     await collectAiLiveBatch((_, run) => run(), runId, customer, market, {
       engine: "chatgpt",
@@ -113,6 +118,10 @@ describe("OpenRouter answer collection", () => {
     expect((await repo.getEvidence(["answer-0"])).sources).toMatchObject([
       { url: "https://openseo.so/", domain: "openseo.so" },
     ]);
+    expect(warn).toHaveBeenCalledWith(
+      "openrouter.ai-visibility.answer-failed",
+      expect.objectContaining({ provider: "openrouter" }),
+    );
     expect(await repo.getObservation("answer-1")).toMatchObject({
       status: "failed",
       error: "INTERNAL_ERROR",

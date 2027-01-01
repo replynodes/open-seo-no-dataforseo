@@ -9,7 +9,11 @@ import { computeNextCheckAt } from "@/shared/rank-tracking";
 import { requireConfiguration } from "./aiVisibilityMutation";
 import { getTracker } from "./aiVisibilityState";
 import { startRun } from "./aiVisibilityRuns";
-import { hasAiCollectionAccess } from "./aiVisibilityProviderAccess";
+// replynodes: OpenRouter tracking also counts as a collection provider.
+import {
+  hasAiCollectionAccess,
+  SCHEDULE_NEEDS_PROVIDER_MESSAGE,
+} from "@/replynodes/openrouter/access";
 
 /**
  * Enables, reschedules or pauses tracking. The first enable also collects a
@@ -37,7 +41,7 @@ export async function setSchedule(
   if (!(await hasAiCollectionAccess(trackerEngines(tracker))))
     throw new AiVisibilityError(
       "PROVIDER_NOT_CONFIGURED",
-      "Configure DataForSEO, or OpenRouter tracking for the model engines, before enabling collection. Setup remains available.",
+      SCHEDULE_NEEDS_PROVIDER_MESSAGE,
     );
   const scheduleInterval = input.scheduleInterval ?? tracker.scheduleInterval;
   // The stored next check is the chosen slot. An unchanged schedule keeps it.

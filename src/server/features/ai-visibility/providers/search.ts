@@ -17,7 +17,8 @@ import type { ErrorCode } from "@/shared/error-codes";
 import type { ParsedAiAnswer } from "./aiEvidence";
 import { cloroLiveAnswers, postCloroAnswers, readCloroAnswer } from "./cloro";
 import { dataforseo } from "./dataforseo";
-import { modelAsk } from "./modelAsk";
+// replynodes: model batches can ask OpenRouter instead of DataForSEO.
+import { modelAsk } from "@/replynodes/openrouter/modelAsk";
 
 export type AiReservation = SearchHold & {
   /** Absent on reservations checkpointed under delivery-based billing. */
@@ -160,7 +161,7 @@ function requestFailure(error: unknown): Failure {
 
 interface Attempt {
   runId: string;
-  provider: SearchProvider;
+  provider: SearchProvider | "openrouter"; // replynodes: log name
   stage: "live" | "model" | "post" | "read" | "late" | "poll";
   attempt: number;
 }
@@ -281,7 +282,13 @@ export async function searchLive(
     return retry.length ? retry : undefined;
   }
   const { engine } = batch;
-  const ask = await modelAsk(customer, market.locationCode, engine);
+  // replynodes: OpenRouter tracking, and its name in failure logs.
+  const { ask, loggedAs } = await modelAsk(
+    customer,
+    market.locationCode,
+    engine,
+  );
+  context.provider = loggedAs;
   // Save each model response independently even if a sibling stalls.
   await Promise.all(
     batch.tasks.map(async (task, index) => {

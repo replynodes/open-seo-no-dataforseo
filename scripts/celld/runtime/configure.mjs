@@ -58,6 +58,7 @@ const allowed = [
   "OPENROUTER_API_KEY",
   "OPENROUTER_BASE_URL",
   "OPENROUTER_MODEL",
+  // replynodes: OpenRouter tracking and web research settings.
   "AI_TRACKING_PROVIDER",
   "OPENROUTER_TRACKING_MODEL_CHATGPT",
   "OPENROUTER_TRACKING_MODEL_GEMINI",

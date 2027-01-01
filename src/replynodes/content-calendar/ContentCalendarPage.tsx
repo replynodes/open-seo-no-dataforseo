@@ -20,9 +20,9 @@ import {
   SectionMessage,
 } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { getContentCalendar } from "@/serverFunctions/contentCalendar";
+import { getContentCalendar } from "@/replynodes/content-calendar/serverFunctions";
 import { safeHttpUrl } from "@/shared/safe-url";
-import type { ContentCalendarPost } from "@/types/schemas/contentCalendar";
+import type { ContentCalendarPost } from "@/replynodes/content-calendar/schema";
 import {
   dayLabel,
   localToday,

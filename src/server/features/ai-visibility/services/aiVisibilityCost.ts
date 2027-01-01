@@ -37,9 +37,9 @@ import {
 } from "@/shared/rank-tracking";
 import type { EstimateAiCostInput } from "@/types/schemas/ai-visibility";
 import { projectPatch } from "./aiVisibilityMutation";
-import { hasAiCollectionAccess } from "./aiVisibilityProviderAccess";
-import { isOpenRouterTrackingEnabled } from "@/server/lib/openrouter-tracking";
 import { hasCloroAccess } from "@/server/lib/provider-access";
+// replynodes: OpenRouter tracking also counts as a collection provider.
+import { collectionCostWarnings } from "@/replynodes/openrouter/access";
 
 type Mode = "live" | "queued";
 
@@ -217,16 +217,7 @@ export async function estimateCost(
             `${liveEngines.map((e) => AI_ENGINE_LABELS[e]).join(" and ")} ${liveEngines.length === 1 ? "uses" : "use"} live API pricing, which costs more per answer.`,
           ]
         : []),
-      ...((await isOpenRouterTrackingEnabled())
-        ? [
-            "OpenRouter tracking is on: ChatGPT, Gemini, Claude and Perplexity are billed by OpenRouter at its model prices, not the DataForSEO prices estimated here.",
-          ]
-        : []),
-      ...(!(await hasAiCollectionAccess(scope.engines))
-        ? [
-            "No collection provider is configured on this server. Setup is available; collection needs an operator to add a DataForSEO key, or OpenRouter tracking for the model engines.",
-          ]
-        : []),
+      ...(await collectionCostWarnings(scope.engines)), // replynodes:
     ],
   };
 }

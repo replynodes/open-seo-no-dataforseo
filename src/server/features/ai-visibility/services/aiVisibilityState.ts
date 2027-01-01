@@ -17,7 +17,9 @@ import {
 import { aiRunView } from "./aiVisibilityResults";
 import { AI_ANSWER_FAILURES } from "./aiVisibilityErrors";
 import { reconcileAiRun } from "./aiVisibilityRuns";
-import { hasAiCollectionAccess } from "./aiVisibilityProviderAccess";
+import { hasDataforseoAccess } from "@/server/lib/provider-access";
+// replynodes: OpenRouter tracking also counts as a collection provider.
+import { hasAiCollectionAccess } from "@/replynodes/openrouter/access";
 
 const CONSUMER_NOTE =
   "One consumer-site answer. Collects in any project market country except unsupportedLocationCodes.";
@@ -40,12 +42,15 @@ export async function getTracker(
   },
   { reconcile = true } = {},
 ): Promise<AiTrackerState> {
-  const [config, competitors, recent, project] = await Promise.all([
-    repo.getConfiguration(input.projectId),
-    repo.listCompetitors(input.projectId),
-    repo.listRuns(input.projectId, 10),
-    repo.getProject(input.projectId),
-  ]);
+  const [config, competitors, recent, providerKey, project] = await Promise.all(
+    [
+      repo.getConfiguration(input.projectId),
+      repo.listCompetitors(input.projectId),
+      repo.listRuns(input.projectId, 10),
+      hasDataforseoAccess(),
+      repo.getProject(input.projectId),
+    ],
+  );
   // A run whose workflow stopped is failed here, so it never looks stuck.
   const runs = reconcile
     ? await Promise.all(recent.map((run) => reconcileAiRun(run)))
@@ -67,8 +72,10 @@ export async function getTracker(
     note: AI_ENGINE_NOTES[engine],
     modelApi: aiEngineUsesModelApi(engine),
   }));
+  // replynodes: OpenRouter tracking also counts as a collection provider.
   const providerConfigured = await hasAiCollectionAccess(
     config ? trackerEngines(config.tracker) : [],
+    !!providerKey,
   );
   if (!config)
     return {

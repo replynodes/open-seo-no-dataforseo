@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ContentCalendarPage } from "@/client/features/content-calendar/ContentCalendarPage";
+import { ContentCalendarPage } from "@/replynodes/content-calendar/ContentCalendarPage";
 import { pageHead } from "@/client/lib/pageHead";
-import { contentCalendarSearchSchema } from "@/types/schemas/contentCalendar";
+import { contentCalendarSearchSchema } from "@/replynodes/content-calendar/schema";
 
 export const Route = createFileRoute("/_app/p/$projectId/calendar")({
   head: () => pageHead("Content Calendar"),

@@ -3,7 +3,7 @@ import { KeywordResearchService } from "@/server/features/keywords/services/Keyw
 import type { SavedKeywordRow } from "@/types/keywords";
 import { ContentCalendarService } from "./ContentCalendarService";
 
-vi.mock("../../../../../content/calendar.json", () => ({
+vi.mock("../../../content/calendar.json", () => ({
   default: {
     domain: "acme.test",
     postUrl: "https://acme.test/blog/{slug}/",

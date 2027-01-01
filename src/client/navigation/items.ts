@@ -1,6 +1,4 @@
 import {
-  CalendarDotsIcon,
-  ListChecksIcon,
   ChartLineIcon,
   ChatCenteredIcon,
   ChatsCircleIcon,
@@ -16,6 +14,8 @@ import {
 import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
 import { SparkScanIcon } from "./SparkScanIcon";
+// replynodes: Fix Queue and Content Calendar.
+import { calendarItem, fixQueueItem } from "@/replynodes/nav";
 
 export enum Tool {
   Keywords = "Keywords",
@@ -125,24 +125,14 @@ export function getProjectNavGroups(
           params,
           icon: GoogleGlyphMuted,
         },
-        {
-          label: "Fix Queue",
-          to: "/p/$projectId/fix-queue",
-          params,
-          icon: ListChecksIcon,
-        },
+        fixQueueItem(params), // replynodes:
         {
           label: Tool.RankTracking,
           to: sidebarDestination(projectId, Tool.RankTracking),
           params,
           icon: TrendUpIcon,
         },
-        {
-          label: "Content Calendar",
-          to: "/p/$projectId/calendar",
-          params,
-          icon: CalendarDotsIcon,
-        },
+        calendarItem(params), // replynodes:
         {
           label: "Site Audit",
           to: "/p/$projectId/audit",

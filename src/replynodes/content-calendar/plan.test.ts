@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import plan from "../../../../content/calendar.json";
-import { ContentCalendarService } from "./services/ContentCalendarService";
+import plan from "../../../content/calendar.json";
+import { ContentCalendarService } from "./ContentCalendarService";
 
 vi.mock("@/server/features/keywords/services/KeywordResearchService", () => ({
   KeywordResearchService: {

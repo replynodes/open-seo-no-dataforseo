@@ -1,5 +1,7 @@
 import { AppError } from "@/server/lib/errors";
 import { isRecord } from "@/server/lib/dataforseo/envelope";
+// replynodes: fills the cost treg leaves out, for every shape of response.
+import { fillTregCost, rememberTregResponse } from "@/replynodes/treg/treg";
 
 // treg (https://treg.to) resells DataForSEO per call from a prepaid balance,
 // so a self-hoster can run OpenSEO without a DataForSEO account. It serves
@@ -14,6 +16,7 @@ const TREG_DATAFORSEO_BASE = "https://treg.to/call/dataforseo/";
 const liveResponses = new WeakSet<Response>();
 
 export function applyTregLiveCost(response: Response, body: unknown) {
+  fillTregCost(response, body); // replynodes:
   if (!liveResponses.has(response) || !isRecord(body)) return;
   // One charge covers the entire call. Never assign it to individual batch tasks.
   if (!Array.isArray(body.tasks) || body.tasks.length !== 1) return;
@@ -43,19 +46,6 @@ function tregUrlFor(dataforseoUrl: string): string {
 // The refusals treg makes itself that retrying can't fix. Its 429 and 5xx
 // go through the DataForSEO error ladder instead (retry later).
 const TREG_REFUSAL_STATUSES = new Set([401, 402, 403, 404]);
-
-const tregResponses = new WeakSet<Response>();
-
-/**
- * What treg charged for a response it served, in USD; null when the response
- * didn't come through treg. treg drops DataForSEO's `cost` from the body and
- * reports its own charge in a header, in millionths of a dollar.
- */
-export function tregChargeUsd(response: Response): number | null {
-  if (!tregResponses.has(response)) return null;
-  const micro = Number(response.headers.get("X-Treg-Cost-Micro"));
-  return Number.isFinite(micro) && micro > 0 ? micro / 1_000_000 : 0;
-}
 
 /** A refusal treg made itself (one of TREG_REFUSAL_STATUSES), as OpenSEO's error. */
 async function tregRefusalError(response: Response, path: string) {
@@ -113,7 +103,10 @@ export function createTregDataforseoFetch(
         : input instanceof URL
           ? input.href
           : input.url;
-    const response = await tregFetch(tregUrlFor(rawUrl), init);
+    // replynodes: remember which responses came through treg.
+    const response = rememberTregResponse(
+      await tregFetch(tregUrlFor(rawUrl), init),
+    );
     if (response.ok && new URL(rawUrl).pathname.split("/").includes("live"))
       liveResponses.add(response);
     // treg marks its own refusals; without the header the status and body
@@ -124,7 +117,6 @@ export function createTregDataforseoFetch(
       response.headers.get("X-Treg-Error") !== "1" ||
       !TREG_REFUSAL_STATUSES.has(response.status)
     ) {
-      tregResponses.add(response);
       return response;
     }
     throw await tregRefusalError(response, new URL(rawUrl).pathname);

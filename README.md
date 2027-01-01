@@ -1,3 +1,5 @@
+<!-- replynodes: fork notice, down to the OpenSEO heading. -->
+
 # open-seo-no-dataforseo
 
 > **Unofficial fork of [OpenSEO](https://github.com/every-app/open-seo), maintained by [ReplyNodes](https://replynodes.com). Not affiliated with or endorsed by the OpenSEO team or DataForSEO.** Licensed MIT, with the original copyright notice kept in [LICENSE](LICENSE).

@@ -5,7 +5,6 @@ import { AppError } from "@/server/lib/errors";
 import type { ErrorCode } from "@/shared/error-codes";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
 import { getDataforseoFetch } from "@/server/lib/provider-access";
-import { tregChargeUsd } from "@/server/lib/dataforseo/treg";
 import { applyTregLiveCost } from "@/server/lib/dataforseo/treg";
 import {
   ProviderLimit,
@@ -291,23 +290,6 @@ type DataforseoRequestOptions = {
   signal?: AbortSignal;
 };
 
-/**
- * Gives tasks served by treg the `cost` it leaves out, which billing requires.
- * The charge covers the whole call, so the first task carries it. Anything
- * that parses a DataForSEO response body itself must call this before billing.
- */
-export function fillTregCost(
-  response: Response,
-  body: DataforseoResponseLike<DataforseoTaskLike>,
-): void {
-  const chargeUsd = tregChargeUsd(response);
-  if (chargeUsd === null || !body.tasks) return;
-  if (body.tasks.some((task) => typeof task.cost === "number")) return;
-  body.tasks.forEach((task, index) => {
-    task.cost = index === 0 ? chargeUsd : 0;
-  });
-}
-
 async function requestDataforseo<TTask extends DataforseoTaskLike>(
   method: "GET" | "POST",
   path: string,
@@ -344,7 +326,6 @@ async function requestDataforseo<TTask extends DataforseoTaskLike>(
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the task type is the caller's claim about the payload; billing metadata and item fields are validated downstream (envelope.ts + section Zod schemas)
       const parsed = JSON.parse(text) as DataforseoResponseLike<TTask>;
       applyTregLiveCost(response, parsed);
-      fillTregCost(response, parsed);
       if (options.retryLimits) checkLimit(parsed, path, response.headers);
       warnIfUpstreamResponseFailed(parsed, operation);
       return parsed;

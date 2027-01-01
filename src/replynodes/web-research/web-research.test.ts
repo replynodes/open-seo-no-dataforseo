@@ -5,7 +5,7 @@ import {
   mapWebsite,
   scrapePage,
   searchWeb,
-} from "@/server/lib/replynodes/web-research";
+} from "@/replynodes/web-research/web-research";
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/server/lib/runtime-env", () => ({
