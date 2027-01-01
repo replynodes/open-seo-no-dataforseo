@@ -65,14 +65,14 @@ describe("ReplyNodes web research", () => {
     const { page } = await scrapePage({
       url: "https://a.com/",
       maxChars: 8000,
-    } as Parameters<typeof scrapePage>[0]);
+    });
     expect(page.content).toBe("# Hello");
     await expect(
       scrapePage({
         url: "https://a.com/",
         maxChars: 8000,
         screenshot: "viewport",
-      } as Parameters<typeof scrapePage>[0]),
+      }),
     ).rejects.toThrow(/Markdown only/);
   });
 

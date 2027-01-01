@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepository";
-import { collectAiModelBatch } from "./aiVisibilityCollection";
+import { collectAiLiveBatch } from "./aiVisibilityCollection";
 import { configuration, customer } from "./aiVisibilityTestFixtures";
 
 const { testDb, dataforseo } = await vi.hoisted(async () => {
@@ -97,12 +97,9 @@ describe("OpenRouter answer collection", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    await collectAiModelBatch(runId, customer, market, {
+    await collectAiLiveBatch((_, run) => run(), runId, customer, market, {
       engine: "chatgpt",
-      tasks: [
-        { tag: "answer-0", prompt: "Which SEO tools?" },
-        { tag: "answer-1", prompt: "Best rank tracker?" },
-      ],
+      tasks: [{ tag: "answer-0" }, { tag: "answer-1" }],
     });
 
     const [url, init] = fetchMock.mock.calls[0];
