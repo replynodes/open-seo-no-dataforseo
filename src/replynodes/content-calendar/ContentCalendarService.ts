@@ -1,5 +1,6 @@
 import { z } from "zod";
 import planJson from "../../../content/calendar.json";
+import { keywordWords } from "@/replynodes/keywordWords";
 import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
 import { normalizeKeyword } from "@/shared/keyword-text";
 import { normalizeDomain } from "@/types/schemas/domain";
@@ -56,18 +57,6 @@ function sameSite(projectDomain: string | null, planDomain: string): boolean {
 
 // ─── Matching posts to saved keywords ───
 
-/** Words of a keyword, slug or title, with a plural "s" dropped. */
-function words(text: string): string[] {
-  return normalizeKeyword(text)
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
-    .map((word) =>
-      word.length > 3 && word.endsWith("s") && !word.endsWith("ss")
-        ? word.slice(0, -1)
-        : word,
-    );
-}
-
 type SavedKeywordMetrics = ContentCalendarKeyword & { words: string[] };
 
 /**
@@ -92,7 +81,7 @@ async function loadSavedKeywords(
       keyword: row.keyword,
       searchVolume: row.searchVolume,
       keywordDifficulty: row.keywordDifficulty,
-      words: words(row.keyword),
+      words: keywordWords(row.keyword),
     });
   }
   return byKeyword;
@@ -113,8 +102,8 @@ function matchKeyword(
       ? toKeyword(found)
       : { keyword: post.keyword, searchVolume: null, keywordDifficulty: null };
   }
-  const slugWords = new Set(words(post.slug));
-  const titleWords = new Set(words(post.title));
+  const slugWords = new Set(keywordWords(post.slug));
+  const titleWords = new Set(keywordWords(post.title));
   let best: { entry: SavedKeywordMetrics; score: number } | null = null;
   for (const entry of saved.values()) {
     if (entry.words.length < 2) continue;

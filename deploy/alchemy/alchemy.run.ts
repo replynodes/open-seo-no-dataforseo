@@ -406,6 +406,10 @@ const dataEnv = {
   // replynodes: web research on ReplyNodes.
   REPLYNODES_API_KEY: optionalSecret("REPLYNODES_API_KEY"),
   REPLYNODES_API_URL: optionalVar("REPLYNODES_API_URL"),
+  // replynodes: Content Pipeline board.
+  BOARD_GITHUB_REPO: optionalVar("BOARD_GITHUB_REPO"),
+  BOARD_GITHUB_TOKEN: optionalSecret("BOARD_GITHUB_TOKEN"),
+  BOARD_MAX_DRAFTS: optionalVar("BOARD_MAX_DRAFTS"),
   AUTUMN_SECRET_KEY: optionalSecret("AUTUMN_SECRET_KEY"),
   AUTUMN_WEBHOOK_SECRET: optionalSecret("AUTUMN_WEBHOOK_SECRET"),
   DUB_API_KEY: optionalSecret("DUB_API_KEY"),
@@ -604,6 +608,9 @@ export default Alchemy.Stack(
         CONTEXT_API_KEY: dataEnv.CONTEXT_API_KEY,
         REPLYNODES_API_KEY: dataEnv.REPLYNODES_API_KEY,
         REPLYNODES_API_URL: dataEnv.REPLYNODES_API_URL,
+        BOARD_GITHUB_REPO: dataEnv.BOARD_GITHUB_REPO,
+        BOARD_GITHUB_TOKEN: dataEnv.BOARD_GITHUB_TOKEN,
+        BOARD_MAX_DRAFTS: dataEnv.BOARD_MAX_DRAFTS,
         DATAFORSEO_API_KEY: dataEnv.DATAFORSEO_API_KEY,
         TREG_API_TOKEN: dataEnv.TREG_API_TOKEN,
         AUTUMN_SECRET_KEY: dataEnv.AUTUMN_SECRET_KEY,

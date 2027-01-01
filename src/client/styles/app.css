@@ -4,7 +4,7 @@
 @import "./optic.css";
 @import "./optic/dashboard.css";
 @import "./optic/saved-keywords.css";
-/* replynodes: Content Calendar and Fix Queue. */
+/* replynodes: styles for our pages. */
 @import "../../replynodes/styles.css";
 @import "./optic/notice.css";
 @import "./optic/rank-tracking.css";

@@ -7,19 +7,20 @@ possible.
 
 ## What is ours
 
-| Folder                             | What it does                                                                                |
-| ---------------------------------- | ------------------------------------------------------------------------------------------- |
-| `src/replynodes/content-calendar/` | Content Calendar page, read from `content/calendar.json` ([docs](docs/CONTENT_CALENDAR.md)) |
-| `src/replynodes/fix-queue/`        | Fix Queue page of pages to work on next, from Search Console                                |
-| `src/replynodes/openrouter/`       | AI Visibility answers through OpenRouter ([docs](docs/OPENROUTER_TRACKING.md))              |
-| `src/replynodes/web-research/`     | Five web research tools on ReplyNodes ([docs](docs/REPLYNODES_WEB_RESEARCH.md))             |
-| `src/replynodes/treg/`             | Costs that treg leaves out of its responses                                                 |
-| `src/replynodes/nav.ts`            | Our two sidebar items                                                                       |
-| `src/replynodes/styles.css`        | Styles for our two pages                                                                    |
-| `src/replynodes/env.d.ts`          | Types for our settings                                                                      |
+| Folder                             | What it does                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `src/replynodes/content-calendar/` | Content Calendar page, read from `content/calendar.json` ([docs](docs/CONTENT_CALENDAR.md))                         |
+| `src/replynodes/fix-queue/`        | Fix Queue page of pages to work on next, from Search Console                                                        |
+| `src/replynodes/content-pipeline/` | Read-only Content Pipeline board of posts, from GitHub issues and Search Console ([docs](docs/CONTENT_PIPELINE.md)) |
+| `src/replynodes/openrouter/`       | AI Visibility answers through OpenRouter ([docs](docs/OPENROUTER_TRACKING.md))                                      |
+| `src/replynodes/web-research/`     | Five web research tools on ReplyNodes ([docs](docs/REPLYNODES_WEB_RESEARCH.md))                                     |
+| `src/replynodes/treg/`             | Costs that treg leaves out of its responses                                                                         |
+| `src/replynodes/nav.ts`            | Our three sidebar items                                                                                             |
+| `src/replynodes/styles.css`        | Styles for our pages                                                                                                |
+| `src/replynodes/env.d.ts`          | Types for our settings                                                                                              |
 
 Also ours: the routes `src/routes/_app/p/$projectId/fix-queue.tsx` and
-`calendar.tsx`, `content/calendar.json`, the three docs linked above and
+`calendar.tsx` and `pipeline.tsx`, `content/calendar.json`, the docs linked above and
 `docs/maintainers/content-calendar-plan.md`.
 
 ## Hooks in OpenSEO's files
@@ -28,7 +29,7 @@ Paths under `ai-visibility/` are in `src/server/features/ai-visibility/`.
 
 | File                                                    | Hook                                          | Why                                          |
 | ------------------------------------------------------- | --------------------------------------------- | -------------------------------------------- |
-| `src/client/navigation/items.ts`                        | Two sidebar items                             | Menu entries for our pages                   |
+| `src/client/navigation/items.ts`                        | Three sidebar items                           | Menu entries for our pages                   |
 | `src/client/styles/app.css`                             | Imports `replynodes/styles.css`               | Styles for our pages                         |
 | `src/server/lib/context/web-research.ts`                | Wraps five tools in `onReplynodes`            | Runs them on ReplyNodes when its key is set  |
 | `src/server/lib/dataforseo/treg.ts`                     | Remembers treg responses and fills their cost | Billing needs a cost that treg can leave out |
@@ -56,7 +57,10 @@ Paths under `ai-visibility/` are in `src/server/features/ai-visibility/`.
 - When treg reports no cost for a task, each task of the call gets an equal
   share of treg's charge, or zero without one. A task rejected from a charged
   batch counts as charged, so it is not sent and paid for again.
-- Fix Queue and Content Calendar only read, so read-only members can open them.
+- Fix Queue, Content Calendar and Content Pipeline only read, so read-only
+  members can open them.
+- The Content Pipeline shows on self-hosted deployments only, in the project of
+  the site in `content/calendar.json`.
 
 ## Update to a new OpenSEO release
 

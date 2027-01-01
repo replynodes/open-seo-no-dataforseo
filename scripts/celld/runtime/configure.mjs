@@ -58,7 +58,7 @@ const allowed = [
   "OPENROUTER_API_KEY",
   "OPENROUTER_BASE_URL",
   "OPENROUTER_MODEL",
-  // replynodes: OpenRouter tracking and web research settings.
+  // replynodes: OpenRouter tracking, web research and Content Pipeline.
   "AI_TRACKING_PROVIDER",
   "OPENROUTER_TRACKING_MODEL_CHATGPT",
   "OPENROUTER_TRACKING_MODEL_GEMINI",
@@ -66,6 +66,9 @@ const allowed = [
   "OPENROUTER_TRACKING_MODEL_PERPLEXITY",
   "REPLYNODES_API_KEY",
   "REPLYNODES_API_URL",
+  "BOARD_GITHUB_REPO",
+  "BOARD_GITHUB_TOKEN",
+  "BOARD_MAX_DRAFTS",
   "AGENT_MODEL",
   "GOOGLE_CLIENT_ID",
   "GOOGLE_CLIENT_SECRET",
