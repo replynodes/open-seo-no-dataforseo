@@ -5,13 +5,24 @@ export const pipelineProjectSchema = z.object({
   projectId: z.string().min(1),
 });
 
+const issueNumber = z.number().int().positive();
+const slug = z
+  .string()
+  .max(200)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/i);
+
 export const pipelinePostSchema = pipelineProjectSchema.extend({
-  issueNumber: z.number().int().positive(),
+  /** An issue number, or the slug of a published post without an issue. */
+  ref: z.union([issueNumber, slug]),
 });
 
+/** What the side panel shows: an issue, a published post or an idea. */
 export const pipelineSearchSchema = z.object({
-  post: z.number().int().positive().optional().catch(undefined),
+  post: issueNumber.optional().catch(undefined),
+  slug: slug.optional().catch(undefined),
+  idea: z.string().max(200).optional().catch(undefined),
 });
+export type PipelineSearch = z.infer<typeof pipelineSearchSchema>;
 
 /** The state labels, each with the `post:` prefix. */
 export const POST_STATES = [
@@ -54,8 +65,12 @@ export type IdeaCard = {
   coveredBy: string | null;
 };
 
+export type AgeNote = "first_numbers" | "too_early";
+
 export type PostCard = {
-  number: number;
+  /** Null for a published post without an issue. */
+  number: number | null;
+  slug: string | null;
   title: string;
   column: Column;
   state: PostState | null;
@@ -67,6 +82,10 @@ export type PostCard = {
   liveUrl: string | null;
   /** Approved, with a publish date still ahead. */
   scheduledFor: string | null;
+  publishedOn: string | null;
+  ageNote: AgeNote | null;
+  /** Live, but nothing we read names its slug: no numbers, no link. */
+  slugUnknown: boolean;
   check: "ok" | "problem" | null;
   /** Watching only, when Search Console answered. */
   stats: PageStats | null;
@@ -93,45 +112,50 @@ export type PipelineBoard =
     };
 
 export type PipelinePost = {
-  number: number;
   title: string;
-  issueUrl: string;
-  column: Column | null;
-  state: PostState | null;
-  keywords: {
-    keyword: string;
-    intent: KeywordIntent;
-    keywordDifficulty: number | null;
-    searchVolume: number | null;
-  }[];
   liveUrl: string | null;
-  pullRequest: {
-    number: number;
-    url: string;
-    title: string;
-    state: "open" | "merged" | "closed";
-  } | null;
-  briefUnreadable: boolean;
+  /** Approved, with a publish date still ahead. */
   scheduledFor: string | null;
-  review:
-    | { status: "unverified" }
-    | {
-        status: "ok";
-        author: string;
-        at: string;
-        passed: boolean;
-        /** The reviewed commit is not the pull request's newest. */
-        outdated: boolean;
-        commit: string;
-        checks: { passed: boolean; name: string; note: string }[];
-      }
-    | null;
-  history: { at: string; label: string }[];
+  publishedOn: string | null;
   post: {
     title: string;
     description: string | null;
     markdown: string;
     wordCount: number;
+  } | null;
+  /** Null for a published post without an issue. */
+  issue: {
+    number: number;
+    url: string;
+    column: Column | null;
+    state: PostState | null;
+    briefUnreadable: boolean;
+    keywords: {
+      keyword: string;
+      intent: KeywordIntent;
+      keywordDifficulty: number | null;
+      searchVolume: number | null;
+    }[];
+    pullRequest: {
+      number: number;
+      url: string;
+      title: string;
+      state: "open" | "merged" | "closed";
+    } | null;
+    review:
+      | { status: "unverified" }
+      | {
+          status: "ok";
+          author: string;
+          at: string;
+          passed: boolean;
+          /** The reviewed commit is not the pull request's newest. */
+          outdated: boolean;
+          commit: string;
+          checks: { passed: boolean; name: string; note: string }[];
+        }
+      | null;
+    history: { at: string; label: string }[];
   } | null;
 };
 

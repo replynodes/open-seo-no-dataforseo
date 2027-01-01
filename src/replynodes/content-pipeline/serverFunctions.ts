@@ -26,7 +26,7 @@ export const getPipelinePost = createServerFn({ method: "GET" })
     ContentPipelineService.getPost({
       projectId: context.projectId,
       projectDomain: domainOf(context.project),
-      issueNumber: data.issueNumber,
+      ref: data.ref,
     }),
   );
 
@@ -37,6 +37,6 @@ export const getPipelinePerformance = createServerFn({ method: "GET" })
     ContentPipelineService.getPerformance({
       projectId: context.projectId,
       projectDomain: domainOf(context.project),
-      issueNumber: data.issueNumber,
+      ref: data.ref,
     }),
   );

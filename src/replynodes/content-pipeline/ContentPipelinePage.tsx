@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -9,8 +10,6 @@ import {
 import { cn } from "cn";
 import {
   Btn,
-  fmtCompact,
-  fmtDecimal,
   fmtInt,
   PageFrame,
   PageHead,
@@ -19,15 +18,22 @@ import {
   SectionMessage,
 } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { safeHttpUrl } from "@/shared/safe-url";
-import { COLUMN_TITLE, shortDate, STATE_LABEL } from "./labels";
-import { PostPanel } from "./PostPanel";
-import type { Column, IdeaCard, PipelineBoard, PostCard } from "./schema";
+import { COLUMN_TITLE } from "./labels";
+import { Idea, Post } from "./Cards";
+import { PostPanel, type Selection } from "./PostPanel";
+import type { Column, PipelineBoard, PipelineSearch } from "./schema";
 import { getPipelineBoard } from "./serverFunctions";
 
-type Board = Extract<PipelineBoard, { status: "ok" }>;
+type Board = Extract<PipelineBoard, { status: "ok" }> & {
+  /** Why the last refresh failed, while an older board stays up. */
+  refreshError?: string;
+};
 
 const COLUMNS: Column[] = ["drafting", "review", "approval", "watching"];
+
+/** Watching shows this many cards until "Show all". */
+const WATCHING_SHOWN = 10;
+const REFRESH_MS = 5 * 60_000;
 
 const EMPTY: Record<"ideas" | Column, string> = {
   ideas: "No saved keyword or approved topic is waiting for a post.",
@@ -39,25 +45,36 @@ const EMPTY: Record<"ideas" | Column, string> = {
 
 export function ContentPipelinePage({
   projectId,
-  openPost,
+  open,
 }: {
   projectId: string;
-  openPost: number | undefined;
+  /** What the side panel shows. */
+  open: PipelineSearch;
 }) {
   const navigate = useNavigate();
   const query = useQuery({
     queryKey: ["contentPipeline", projectId],
-    queryFn: () => getPipelineBoard({ data: { projectId } }),
+    // A refresh that GitHub fails keeps the board already on screen.
+    queryFn: async ({ client, queryKey }) => {
+      const next = await getPipelineBoard({ data: { projectId } });
+      const shown = client.getQueryData<PipelineBoard>(queryKey);
+      return next.status === "github_error" && shown?.status === "ok"
+        ? { ...shown, refreshError: next.message }
+        : next;
+    },
     staleTime: 60_000,
+    // TanStack Query skips the interval while the page is hidden.
+    refetchInterval: REFRESH_MS,
   });
   const result = query.data;
   const board = result?.status === "ok" ? result : null;
-  const setPost = (post: number | undefined) =>
+  const [showAll, setShowAll] = useState(false);
+  const show = (search: PipelineSearch) =>
     void navigate({
       to: "/p/$projectId/pipeline",
       params: { projectId },
-      search: post ? { post } : {},
-      replace: post === undefined,
+      search,
+      replace: Object.keys(search).length === 0,
     });
 
   const retry = (
@@ -149,7 +166,11 @@ export function ContentPipelinePage({
             }
           >
             {board?.ideas.map((idea) => (
-              <Idea key={idea.keyword} idea={idea} />
+              <Idea
+                key={idea.keyword}
+                idea={idea}
+                onOpen={() => show({ idea: idea.keyword })}
+              />
             ))}
           </ColumnPanel>
           {COLUMNS.map((column) => {
@@ -172,13 +193,35 @@ export function ContentPipelinePage({
                   ) : null
                 }
               >
-                {posts?.map((post) => (
+                {(column === "watching" && !showAll
+                  ? posts?.slice(0, WATCHING_SHOWN)
+                  : posts
+                )?.map((post) => (
                   <Post
-                    key={post.number}
+                    key={post.number ?? post.slug}
                     post={post}
-                    onOpen={() => setPost(post.number)}
+                    onOpen={() =>
+                      show(
+                        post.number
+                          ? { post: post.number }
+                          : { slug: post.slug ?? undefined },
+                      )
+                    }
                   />
                 ))}
+                {column === "watching" &&
+                posts &&
+                posts.length > WATCHING_SHOWN ? (
+                  <li className="cp-card">
+                    <button
+                      type="button"
+                      className="o-btn o-btn-quiet o-sm"
+                      onClick={() => setShowAll(!showAll)}
+                    >
+                      {showAll ? "Show fewer" : `Show all ${posts.length}`}
+                    </button>
+                  </li>
+                ) : null}
               </ColumnPanel>
             );
           })}
@@ -201,18 +244,39 @@ export function ContentPipelinePage({
       </PageFrame>
       <PostPanel
         projectId={projectId}
-        issueNumber={board ? openPost : undefined}
-        card={board?.posts.find((post) => post.number === openPost) ?? null}
-        onClose={() => setPost(undefined)}
+        selected={board ? selection(board, open) : null}
+        onClose={() => show({})}
       />
     </div>
   );
 }
 
+function selection(board: Board, open: PipelineSearch): Selection | null {
+  if (open.idea) {
+    const idea = board.ideas.find((entry) => entry.keyword === open.idea);
+    return idea ? { idea } : null;
+  }
+  const ref = open.post ?? open.slug;
+  if (ref === undefined) return null;
+  const card = board.posts.find((post) =>
+    open.post ? post.number === ref : post.slug === ref,
+  );
+  return { ref, card: card ?? null };
+}
+
 function BoardNotes({ projectId, board }: { projectId: string; board: Board }) {
-  if (board.searchConsole === "ok" && !board.topicsUnreadable) return null;
+  const { searchConsole, topicsUnreadable, refreshError } = board;
+  if (searchConsole === "ok" && !topicsUnreadable && !refreshError) {
+    return null;
+  }
   return (
     <p className="cp-notes">
+      {refreshError ? (
+        <span role="status">
+          The board couldn’t refresh, so this is the last one read.{" "}
+          {refreshError}
+        </span>
+      ) : null}
       {board.searchConsole === "not_connected" ? (
         <span>
           <Link to="/p/$projectId/search-performance" params={{ projectId }}>
@@ -272,82 +336,5 @@ function ColumnPanel({
         <ul className="cp-cards">{children}</ul>
       )}
     </Panel>
-  );
-}
-
-function Idea({ idea }: { idea: IdeaCard }) {
-  return (
-    <li className="cp-card">
-      <span className="cp-title">{idea.title ?? idea.keyword}</span>
-      {idea.title ? <span className="cp-sub">{idea.keyword}</span> : null}
-      <span className="cp-sub">{idea.why}</span>
-      {idea.coveredBy ? (
-        <span className="cp-warn">Already covered by “{idea.coveredBy}”</span>
-      ) : null}
-    </li>
-  );
-}
-
-function Post({ post, onOpen }: { post: PostCard; onOpen: () => void }) {
-  const live = post.liveUrl ? safeHttpUrl(post.liveUrl) : null;
-  const { stats, rewrite } = post;
-  return (
-    <li className="cp-card cp-open">
-      {post.check === "problem" ? (
-        <span className="cp-bad">Published with a problem</span>
-      ) : null}
-      <button type="button" className="cp-title" onClick={onOpen}>
-        {post.title}
-      </button>
-      <span className="cp-sub">
-        #{post.number}
-        {post.state && post.column !== "watching"
-          ? ` · ${STATE_LABEL[post.state]}`
-          : ""}
-        {post.smallKind === "fix" ? " · Small fix" : ""}
-        {post.smallKind === "edit" ? " · Owner edit" : ""}
-        {post.check === "ok" ? " · Check passed" : ""}
-      </span>
-      {post.keyword ? <span className="cp-sub">{post.keyword}</span> : null}
-      {post.briefUnreadable ? (
-        <span className="cp-warn">Brief can’t be read</span>
-      ) : null}
-      {post.scheduledFor ? (
-        <span className="cp-sub">
-          Scheduled for {shortDate(post.scheduledFor)}
-        </span>
-      ) : null}
-      {stats ? (
-        <dl className="cp-stats">
-          <div title="Times shown in Google search, last 28 days">
-            <dt>Views</dt>
-            <dd>{fmtCompact(stats.views)}</dd>
-          </div>
-          <div>
-            <dt>Clicks</dt>
-            <dd>{fmtCompact(stats.clicks)}</dd>
-          </div>
-          <div>
-            <dt>Position</dt>
-            <dd>
-              {stats.position === null ? "–" : fmtDecimal(stats.position)}
-            </dd>
-          </div>
-        </dl>
-      ) : null}
-      {rewrite ? (
-        <span className="cp-rewrite">
-          <b>Rewritten {shortDate(rewrite.date)}</b>
-          <span>Why: {rewrite.why}</span>
-          <span>Changed: {rewrite.changed}</span>
-          {rewrite.before ? <span>Before: {rewrite.before}</span> : null}
-        </span>
-      ) : null}
-      {live ? (
-        <a className="cp-link" href={live} target="_blank" rel="noreferrer">
-          View on site
-        </a>
-      ) : null}
-    </li>
   );
 }

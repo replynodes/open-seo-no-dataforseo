@@ -43,7 +43,7 @@ export async function latestReview(
   comments: GithubComment[],
   headSha: string,
   canWrite: (login: string) => Promise<boolean | null>,
-): Promise<PipelinePost["review"]> {
+): Promise<NonNullable<PipelinePost["issue"]>["review"]> {
   const writers = new Map<string, boolean | null>();
   for (let index = comments.length - 1; index >= 0; index--) {
     const comment = comments[index];

@@ -55,8 +55,15 @@ repository. Pull requests from forks are ignored. Once it is merged the post is
 approved: it shows under Watching, even with the issue still open.
 
 **The post** is `content/blog/<slug>.mdx`, with `title`, `description` and
-`date` (`YYYY-MM-DD`) in its front matter. A date after today means scheduled.
-Dates are checked for posts merged in the last 90 days.
+`date` (`YYYY-MM-DD`) in its front matter. A date after today means scheduled:
+no live link, no numbers.
+
+**Published posts without an issue** are shown too. They are the posts in this
+repository's `content/calendar.json`, plus the files in `content/blog/` it
+doesn't list. A file with `status: draft` is left out. There is one card per
+slug, and a post with an issue keeps its issue card. The publish date is the
+calendar's, or the file's. While a post has an open rewrite issue, only that
+issue's card shows.
 
 **The AI review** is the newest pull request comment holding
 `<!-- blog-watcher -->` from an account that can write to the repository:
@@ -102,6 +109,20 @@ topics:
   ]
 }
 ```
+
+## The board
+
+Watching lists problems first, then the most viewed, and shows 10 until "Show
+all". A post with no views says "First numbers in about 3 days" for its first
+21 days. Any other post published or rewritten in the last 21 days says it is
+too early to judge.
+
+Every card opens a side panel. The board refreshes every 5 minutes while the
+page is visible.
+
+A post's slug comes from its brief or its pull request's branch. The newest 200
+pull requests are read, and up to 1,000 when an older post still needs one. A
+live post with no slug says so on its card.
 
 ## What the numbers mean
 

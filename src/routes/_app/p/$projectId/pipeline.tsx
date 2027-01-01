@@ -11,6 +11,6 @@ export const Route = createFileRoute("/_app/p/$projectId/pipeline")({
 
 function ContentPipelineRoute() {
   const { projectId } = Route.useParams();
-  const { post } = Route.useSearch();
-  return <ContentPipelinePage projectId={projectId} openPost={post} />;
+  const open = Route.useSearch();
+  return <ContentPipelinePage projectId={projectId} open={open} />;
 }

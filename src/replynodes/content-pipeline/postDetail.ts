@@ -11,15 +11,11 @@ import {
   savedKeywords,
   type Project,
 } from "./access";
-import {
-  pullByIssue,
-  readIssue,
-  toIntent,
-  withPull,
-  type PostIssue,
-} from "./board";
+import { readIssue, toIntent, withPull, type PostIssue } from "./board";
 import type { BoardGithub, GithubPull } from "./github";
 import { postPath, readPostFile } from "./postText";
+import { calendarPosts, findPublished } from "./published";
+import { findPulls } from "./pulls";
 import { latestReview } from "./review";
 import type { PipelinePerformance, PipelinePost } from "./schema";
 import { sumRows } from "./stats";
@@ -38,12 +34,46 @@ async function findPost(
     !raw.pull_request &&
     raw.labels.some((label) => label.name.toLowerCase() === "post");
   if (!isPost) return null;
-  const pull = pullByIssue(await github.listPulls(), repo).get(raw.number);
-  const issue = withPull(readIssue(raw), pull);
+  const read = readIssue(raw);
+  const pulls = await findPulls(github, repo, read.slug ? [] : [raw.number]);
+  const pull = pulls.get(raw.number);
+  const issue = withPull(read, pull);
   const post = await readPost(github, issue, pull);
-  const scheduledFor =
-    issue.column === "watching" ? futureDate(post?.date ?? null) : null;
-  return { raw, issue, pull: pull ?? null, post, scheduledFor };
+  const live = issue.column === "watching";
+  const publishedOn = live
+    ? (calendarPosts.find((entry) => entry.slug === issue.slug)?.date ??
+      post?.date ??
+      null)
+    : null;
+  const scheduledFor = futureDate(publishedOn);
+  const liveUrl = live ? liveUrlFor(issue.slug, scheduledFor) : null;
+  return {
+    raw,
+    issue,
+    pull: pull ?? null,
+    post,
+    publishedOn,
+    scheduledFor,
+    liveUrl,
+  };
+}
+
+/** A published post without an issue, by its checked slug. */
+async function publishedPost(
+  github: BoardGithub,
+  slug: string,
+): Promise<PipelinePost | null> {
+  const found = await findPublished(github, slug);
+  if (!found) return null;
+  const scheduledFor = futureDate(found.date);
+  return {
+    title: found.title,
+    liveUrl: liveUrlFor(found.slug, scheduledFor),
+    scheduledFor,
+    publishedOn: found.date,
+    post: found.post,
+    issue: null,
+  };
 }
 
 /** The live text once merged, otherwise the pull request's. */
@@ -69,15 +99,18 @@ const EVENT_LABEL: Record<string, string> = {
 };
 
 export async function getPost(
-  project: Project & { issueNumber: number },
+  project: Project & { ref: number | string },
 ): Promise<PipelinePost | null> {
   const connection = await connect(project);
   if (!connection.ok) return null;
   const { github, repo } = connection;
 
-  const found = await findPost(github, repo, project.issueNumber);
+  if (typeof project.ref === "string") {
+    return publishedPost(github, project.ref);
+  }
+  const found = await findPost(github, repo, project.ref);
   if (!found) return null;
-  const { raw, issue, pull, post, scheduledFor } = found;
+  const { raw, issue, pull, post } = found;
 
   const [events, saved, comments] = await Promise.all([
     github.listEvents(issue.number),
@@ -109,47 +142,54 @@ export async function getPost(
   );
 
   return {
-    number: issue.number,
     title: issue.title,
-    issueUrl: safeHttpUrl(raw.html_url) ?? "",
-    column: issue.column,
-    state: issue.state,
-    keywords: issue.keyword
-      ? [
-          {
-            keyword: issue.keyword,
-            intent: toIntent(metrics?.intent),
-            keywordDifficulty:
-              metrics?.keywordDifficulty ?? issue.brief?.difficulty ?? null,
-            searchVolume: metrics?.searchVolume ?? issue.brief?.volume ?? null,
-          },
-        ]
-      : [],
-    briefUnreadable: issue.brief === null,
-    scheduledFor,
-    liveUrl: liveUrlFor(issue, scheduledFor),
-    pullRequest: pull
-      ? {
-          number: pull.number,
-          url: safeHttpUrl(pull.html_url) ?? "",
-          title: pull.title,
-          state: pull.merged_at ? "merged" : pull.state,
-        }
-      : null,
-    review,
-    history,
+    liveUrl: found.liveUrl,
+    scheduledFor: found.scheduledFor,
+    publishedOn: found.publishedOn,
     post,
+    issue: {
+      number: issue.number,
+      url: safeHttpUrl(raw.html_url) ?? "",
+      column: issue.column,
+      state: issue.state,
+      briefUnreadable: issue.brief === null,
+      keywords: issue.keyword
+        ? [
+            {
+              keyword: issue.keyword,
+              intent: toIntent(metrics?.intent),
+              keywordDifficulty:
+                metrics?.keywordDifficulty ?? issue.brief?.difficulty ?? null,
+              searchVolume:
+                metrics?.searchVolume ?? issue.brief?.volume ?? null,
+            },
+          ]
+        : [],
+      pullRequest: pull
+        ? {
+            number: pull.number,
+            url: safeHttpUrl(pull.html_url) ?? "",
+            title: pull.title,
+            state: pull.merged_at ? "merged" : pull.state,
+          }
+        : null,
+      review,
+      history,
+    },
   };
 }
 
 export async function getPerformance(
-  project: Project & { issueNumber: number },
+  project: Project & { ref: number | string },
 ): Promise<PipelinePerformance> {
   const connection = await connect(project);
   if (!connection.ok) return { status: "not_live" };
   const { github, repo } = connection;
-  const found = await findPost(github, repo, project.issueNumber);
-  const liveUrl = found ? liveUrlFor(found.issue, found.scheduledFor) : null;
+  const found =
+    typeof project.ref === "string"
+      ? await publishedPost(github, project.ref)
+      : await findPost(github, repo, project.ref);
+  const liveUrl = found?.liveUrl;
   if (!liveUrl) return { status: "not_live" };
 
   const { startDate, endDate } = resolveDateRange({
@@ -164,6 +204,7 @@ export async function getPerformance(
       {
         dimension: "page" as const,
         operator: "contains" as const,
+        // The path ends in "/", so a longer slug doesn't match.
         expression: new URL(liveUrl).pathname,
       },
     ],

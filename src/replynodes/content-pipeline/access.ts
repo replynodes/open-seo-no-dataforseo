@@ -6,7 +6,6 @@ import {
   isHostedServerAuthMode,
 } from "@/server/lib/runtime-env";
 import { normalizeDomain } from "@/types/schemas/domain";
-import type { PostIssue } from "./board";
 import { createBoardGithub } from "./github";
 
 // Who may see the board, and what its pages are.
@@ -22,23 +21,26 @@ const {
 
 /** A scheduled post has no page yet. */
 export function liveUrlFor(
-  issue: PostIssue,
+  slug: string | null,
   scheduledFor: string | null,
 ): string | null {
-  if (issue.column !== "watching" || !issue.slug || scheduledFor) return null;
-  return POST_URL.replaceAll("{slug}", issue.slug);
+  if (!slug || scheduledFor) return null;
+  return POST_URL.replaceAll("{slug}", slug);
 }
 
-/** The post's publish date, if it is after today on the site. */
-export function futureDate(date: string | null): string | null {
-  // "en-CA" formats a date as YYYY-MM-DD.
-  const today = new Intl.DateTimeFormat("en-CA", {
+/** Today on the site, YYYY-MM-DD ("en-CA" formats it so). */
+export function siteToday(): string {
+  return new Intl.DateTimeFormat("en-CA", {
     timeZone: TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
-  return date && date > today ? date : null;
+}
+
+/** The publish date, if it is after today on the site. */
+export function futureDate(date: string | null): string | null {
+  return date && date > siteToday() ? date : null;
 }
 
 function sameSite(projectDomain: string | null): boolean {

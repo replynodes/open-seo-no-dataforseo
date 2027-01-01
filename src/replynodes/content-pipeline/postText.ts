@@ -9,6 +9,7 @@ const FRONT_MATTER_RE = /^﻿?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 const frontMatterSchema = z.object({
   title: z.string().optional().catch(undefined),
   description: z.string().optional().catch(undefined),
+  status: z.string().optional().catch(undefined),
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -53,6 +54,7 @@ export function readPostFile(file: string, fallbackTitle: string) {
     title: meta.title ?? fallbackTitle,
     description: meta.description ?? null,
     date: meta.date ?? null,
+    draft: meta.status === "draft",
     markdown,
     wordCount: countWords(markdown),
   };

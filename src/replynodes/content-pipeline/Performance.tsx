@@ -29,14 +29,16 @@ const NO_NUMBERS: Record<
 
 export function Performance({
   projectId,
-  issueNumber,
+  selected,
 }: {
   projectId: string;
-  issueNumber: number;
+  /** An issue number or a slug. */
+  selected: number | string;
 }) {
   const query = useQuery({
-    queryKey: ["contentPipelinePerformance", projectId, issueNumber],
-    queryFn: () => getPipelinePerformance({ data: { projectId, issueNumber } }),
+    queryKey: ["contentPipelinePerformance", projectId, selected],
+    queryFn: () =>
+      getPipelinePerformance({ data: { projectId, ref: selected } }),
     staleTime: 60_000,
   });
   if (query.isPending) return <SkeletonRows label="Loading the numbers" />;

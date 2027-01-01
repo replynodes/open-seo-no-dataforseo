@@ -18,32 +18,36 @@ import { COLUMN_TITLE, historyLabel, shortDate, STATE_LABEL } from "./labels";
 import { PostMarkdown } from "./PostMarkdown";
 import { Failed } from "./Failed";
 import { Performance } from "./Performance";
-import type { PipelinePost, PostCard } from "./schema";
+import type { IdeaCard, PipelinePost, PostCard } from "./schema";
 import { getPipelinePost } from "./serverFunctions";
 
 type Tab = "details" | "performance" | "post";
 
+/** An idea, or a post by issue number or slug with its card. */
+export type Selection =
+  | { idea: IdeaCard }
+  | { ref: number | string; card: PostCard | null };
+
 export function PostPanel({
   projectId,
-  issueNumber,
-  card,
+  selected,
   onClose,
 }: {
   projectId: string;
-  /** Undefined while closed. */
-  issueNumber: number | undefined;
-  card: PostCard | null;
+  /** Null while closed. */
+  selected: Selection | null;
   onClose: () => void;
 }) {
   // Focus starts on the panel, not on a control inside it.
   const focusRef = useRef<HTMLDivElement>(null);
-  // The last post stays in the panel while it slides closed.
-  const [last, setLast] = useState(issueNumber);
-  if (issueNumber && issueNumber !== last) setLast(issueNumber);
-  const shown = issueNumber ?? last;
+  // The last selection stays in the panel while it slides closed.
+  const [last, setLast] = useState(selected);
+  const key = selectionKey(selected);
+  if (selected && key !== selectionKey(last)) setLast(selected);
+  const shown = selected ?? last;
   return (
     <Sheet
-      open={issueNumber !== undefined}
+      open={selected !== null}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
@@ -54,61 +58,130 @@ export function PostPanel({
         className="o-area-content-pipeline cp-panel o-thick"
       >
         <div ref={focusRef} tabIndex={-1} className="cp-focus" />
-        {shown ? (
+        {!shown ? null : "idea" in shown ? (
+          <IdeaBody idea={shown.idea} />
+        ) : (
           <PanelBody
-            key={shown}
+            key={shown.ref}
             projectId={projectId}
-            issueNumber={shown}
-            card={card}
+            selected={shown.ref}
+            card={shown.card}
           />
-        ) : null}
+        )}
       </SheetContent>
     </Sheet>
   );
 }
 
+const selectionKey = (selection: Selection | null) =>
+  !selection
+    ? null
+    : "idea" in selection
+      ? `idea:${selection.idea.keyword}`
+      : `post:${selection.ref}`;
+
+function PanelTop({ label }: { label: string }) {
+  return (
+    <div className="cp-panel-top">
+      <span className="cp-sub">{label}</span>
+      <SheetClose
+        render={
+          <button
+            type="button"
+            className="o-btn o-btn-quiet o-sm o-icon-btn"
+            aria-label="Close"
+          />
+        }
+      >
+        <XIcon aria-hidden />
+      </SheetClose>
+    </div>
+  );
+}
+
+function KeywordRow({
+  keyword,
+  intent,
+  keywordDifficulty,
+  searchVolume,
+}: {
+  keyword: string;
+  intent: IdeaCard["intent"];
+  keywordDifficulty: number | null;
+  searchVolume: number | null;
+}) {
+  return (
+    <div className="cp-keyword">
+      <span>{keyword}</span>
+      <span className="cp-sub">
+        <IntentLabel intent={intent} />
+        <span>KD {keywordDifficulty ?? "–"}</span>
+        <span>
+          {searchVolume === null ? "–" : fmtInt(searchVolume)} searches
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function IdeaBody({ idea }: { idea: IdeaCard }) {
+  return (
+    <>
+      <header className="cp-panel-head">
+        <PanelTop label={idea.approvedTopic ? "Approved topic" : "Idea"} />
+        <SheetTitle className="cp-panel-title">
+          {idea.title ?? idea.keyword}
+        </SheetTitle>
+      </header>
+      <div className="cp-panel-body">
+        <section className="cp-section">
+          <h3>Keyword</h3>
+          <KeywordRow {...idea} />
+        </section>
+        <section className="cp-section">
+          <h3>Why it's suggested</h3>
+          <p>{idea.why}</p>
+          {idea.coveredBy ? (
+            <p className="cp-warn">Already covered by “{idea.coveredBy}”</p>
+          ) : null}
+        </section>
+      </div>
+    </>
+  );
+}
+
 function PanelBody({
   projectId,
-  issueNumber,
+  selected,
   card,
 }: {
   projectId: string;
-  issueNumber: number;
+  /** An issue number or a slug. */
+  selected: number | string;
   card: PostCard | null;
 }) {
   const [tab, setTab] = useState<Tab>("details");
   const query = useQuery({
-    queryKey: ["contentPipelinePost", projectId, issueNumber],
-    queryFn: () => getPipelinePost({ data: { projectId, issueNumber } }),
+    queryKey: ["contentPipelinePost", projectId, selected],
+    queryFn: () => getPipelinePost({ data: { projectId, ref: selected } }),
     staleTime: 60_000,
   });
   const post = query.data;
   const liveUrl = post?.liveUrl ?? card?.liveUrl;
   const live = liveUrl ? safeHttpUrl(liveUrl) : null;
-  const column = post?.column ?? card?.column;
-  const state = post?.state ?? card?.state;
+  const column =
+    post?.issue?.column ?? card?.column ?? (post ? "watching" : undefined);
+  const state = post?.issue?.state ?? card?.state;
+  const label = [
+    typeof selected === "number" ? `#${selected}` : null,
+    column ? COLUMN_TITLE[column] : null,
+    state && column !== "watching" ? STATE_LABEL[state] : null,
+  ];
 
   return (
     <>
       <header className="cp-panel-head">
-        <div className="cp-panel-top">
-          <span className="cp-sub">
-            #{issueNumber}
-            {column ? ` · ${COLUMN_TITLE[column]}` : ""}
-            {state && column !== "watching" ? ` · ${STATE_LABEL[state]}` : ""}
-          </span>
-          <SheetClose
-            render={
-              <button
-                type="button"
-                className="o-btn o-btn-quiet o-sm o-icon-btn"
-                aria-label="Close"
-              />
-            }
-          >
-            <XIcon aria-hidden />
-          </SheetClose>
-        </div>
+        <PanelTop label={label.filter(Boolean).join(" · ")} />
         <SheetTitle className="cp-panel-title">
           {post?.title ?? card?.title ?? "Post"}
         </SheetTitle>
@@ -138,7 +211,7 @@ function PanelBody({
       </header>
       <div className="cp-panel-body">
         {tab === "performance" ? (
-          <Performance projectId={projectId} issueNumber={issueNumber} />
+          <Performance projectId={projectId} selected={selected} />
         ) : query.isPending ? (
           <SkeletonRows label="Loading the post" />
         ) : query.isError ? (
@@ -160,80 +233,91 @@ function PanelBody({
 }
 
 function Details({ post }: { post: PipelinePost }) {
-  const issue = safeHttpUrl(post.issueUrl);
-  const pull = post.pullRequest;
-  const pullUrl = pull ? safeHttpUrl(pull.url) : null;
+  const { issue } = post;
   return (
     <>
+      {issue ? (
+        <section className="cp-section">
+          <h3>Keywords</h3>
+          {issue.keywords.length === 0 ? (
+            <p className="cp-sub">
+              {issue.briefUnreadable
+                ? "The brief can't be read."
+                : "The brief names no keyword."}
+            </p>
+          ) : (
+            issue.keywords.map((row) => (
+              <KeywordRow key={row.keyword} {...row} />
+            ))
+          )}
+        </section>
+      ) : null}
       <section className="cp-section">
-        <h3>Keywords</h3>
-        {post.keywords.length === 0 ? (
-          <p className="cp-sub">
-            {post.briefUnreadable
-              ? "The brief can't be read."
-              : "The brief names no keyword."}
-          </p>
-        ) : (
-          post.keywords.map((row) => (
-            <div key={row.keyword} className="cp-keyword">
-              <span>{row.keyword}</span>
-              <span className="cp-sub">
-                <IntentLabel intent={row.intent} />
-                <span>KD {row.keywordDifficulty ?? "–"}</span>
-                <span>
-                  {row.searchVolume === null ? "–" : fmtInt(row.searchVolume)}{" "}
-                  searches
-                </span>
-              </span>
-            </div>
-          ))
-        )}
-      </section>
-      <section className="cp-section">
-        <h3>Draft</h3>
+        <h3>{issue ? "Draft" : "Post"}</h3>
         {post.scheduledFor ? (
           <p>Scheduled for {shortDate(post.scheduledFor)}</p>
+        ) : post.publishedOn ? (
+          <p>Published {shortDate(post.publishedOn)}</p>
         ) : null}
         <p>
           {post.post ? `${fmtInt(post.post.wordCount)} words` : "No text yet."}
         </p>
-        <p>
-          {pull && pullUrl ? (
-            <a href={pullUrl} target="_blank" rel="noreferrer">
-              Pull request #{pull.number} ({pull.state})
-            </a>
-          ) : (
-            <span className="cp-sub">No pull request yet.</span>
-          )}
-        </p>
-        {issue ? (
-          <p>
-            <a href={issue} target="_blank" rel="noreferrer">
-              Issue #{post.number}
-            </a>
-          </p>
-        ) : null}
+        {issue ? <IssueLinks issue={issue} /> : null}
       </section>
-      <section className="cp-section">
-        <h3>AI review</h3>
-        <Review review={post.review} />
-      </section>
-      <section className="cp-section">
-        <h3>History</h3>
-        <ul className="cp-history">
-          {post.history.map((entry) => (
-            <li key={`${entry.at}${entry.label}`}>
-              <span>{historyLabel(entry.label)}</span>
-              <span className="cp-sub">{shortDate(entry.at)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {issue ? (
+        <>
+          <section className="cp-section">
+            <h3>AI review</h3>
+            <Review review={issue.review} />
+          </section>
+          <section className="cp-section">
+            <h3>History</h3>
+            <ul className="cp-history">
+              {issue.history.map((entry) => (
+                <li key={`${entry.at}${entry.label}`}>
+                  <span>{historyLabel(entry.label)}</span>
+                  <span className="cp-sub">{shortDate(entry.at)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      ) : null}
     </>
   );
 }
 
-function Review({ review }: { review: PipelinePost["review"] }) {
+function IssueLinks({ issue }: { issue: NonNullable<PipelinePost["issue"]> }) {
+  const url = safeHttpUrl(issue.url);
+  const pull = issue.pullRequest;
+  const pullUrl = pull ? safeHttpUrl(pull.url) : null;
+  return (
+    <>
+      <p>
+        {pull && pullUrl ? (
+          <a href={pullUrl} target="_blank" rel="noreferrer">
+            Pull request #{pull.number} ({pull.state})
+          </a>
+        ) : (
+          <span className="cp-sub">No pull request yet.</span>
+        )}
+      </p>
+      {url ? (
+        <p>
+          <a href={url} target="_blank" rel="noreferrer">
+            Issue #{issue.number}
+          </a>
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function Review({
+  review,
+}: {
+  review: NonNullable<PipelinePost["issue"]>["review"];
+}) {
   if (!review) return <p className="cp-sub">No review yet.</p>;
   if (review.status === "unverified") {
     return (

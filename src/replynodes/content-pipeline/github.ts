@@ -105,11 +105,16 @@ export function createBoardGithub(config: { repo: string; token: string }) {
     return parsed.data;
   }
 
-  /** Up to `maxPages` pages of a list. The repository must exist. */
-  async function list<T>(path: string, item: z.ZodType<T>, maxPages: number) {
+  /** A list, up to page `lastPage`. The repository must exist. */
+  async function list<T>(
+    path: string,
+    item: z.ZodType<T>,
+    lastPage: number,
+    firstPage = 1,
+  ) {
     const all: T[] = [];
     const join = path.includes("?") ? "&" : "?";
-    for (let page = 1; page <= maxPages; page++) {
+    for (let page = firstPage; page <= lastPage; page++) {
       const rows = await json(
         `${path}${join}per_page=${PER_PAGE}&page=${page}`,
         z.array(item),
@@ -127,8 +132,13 @@ export function createBoardGithub(config: { repo: string; token: string }) {
         (issue) => !issue.pull_request,
       ),
     getIssue: (number: number) => json(`/issues/${number}`, issueSchema),
-    listPulls: () =>
-      list("/pulls?state=all&sort=updated&direction=desc", pullSchema, 2),
+    listPulls: (firstPage: number, lastPage: number) =>
+      list(
+        "/pulls?state=all&sort=updated&direction=desc",
+        pullSchema,
+        lastPage,
+        firstPage,
+      ),
     listComments: (issue: number) =>
       list(`/issues/${issue}/comments`, commentSchema, 3),
     /** Whether an account can push; null when GitHub won't tell the token. */

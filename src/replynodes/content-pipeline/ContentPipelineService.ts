@@ -1,5 +1,4 @@
 import { chunk } from "remeda";
-import planJson from "../../../content/calendar.json";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import {
   GSC_API_MAX_ROW_LIMIT,
@@ -12,7 +11,6 @@ import {
   latestPerSlug,
   latestRewrite,
   parseTopics,
-  pullByIssue,
   rankIdeas,
   readIssue,
   withPull,
@@ -23,13 +21,16 @@ import {
   futureDate,
   liveUrlFor,
   savedKeywords,
+  siteToday,
   type Project,
 } from "./access";
-import { BoardGithubError, type BoardGithub, type GithubPull } from "./github";
+import { BoardGithubError, type BoardGithub } from "./github";
 import { getPerformance, getPost } from "./postDetail";
-import { postPath, readPostFile } from "./postText";
+import { findPulls } from "./pulls";
+import { listPublished, type Published } from "./published";
 import type { PipelineBoard, PostCard, RewriteNote } from "./schema";
 import { pageKey, sumRows } from "./stats";
+import { ageNote, watchingOrder, withoutFiled } from "./watching";
 
 // The Content Pipeline board: read-only, from GitHub issues and pull requests,
 // saved keywords and Search Console. Nothing is stored and nothing is paid for.
@@ -38,9 +39,6 @@ const TOPICS_PATH = "content/strategy/seo-topics.yaml";
 const REWRITES_DIR = "content/strategy/rewrites";
 const DEFAULT_MAX_DRAFTS = 5;
 const IDEAS_SHOWN = 50;
-/** A publish date further ahead than this after merging is not looked for. */
-const SCHEDULE_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
-
 async function maxDrafts(): Promise<number> {
   const value = Number(await getOptionalEnvValue("BOARD_MAX_DRAFTS"));
   return Number.isInteger(value) && value > 0 ? value : DEFAULT_MAX_DRAFTS;
@@ -94,29 +92,79 @@ async function rewriteNotes(github: BoardGithub, slugs: string[]) {
   return notes;
 }
 
-/** Publish dates still ahead, by issue, of recently merged posts. */
-async function scheduledDates(
-  github: BoardGithub,
-  live: PostIssue[],
-  pulls: Map<number, GithubPull>,
-) {
-  const recent = live.filter((issue) => {
-    const merged = pulls.get(issue.number)?.merged_at;
-    return merged && Date.now() - Date.parse(merged) < SCHEDULE_WINDOW_MS;
-  });
-  const dates = new Map<number, string>();
-  for (const batch of chunk(recent, 6)) {
-    await Promise.all(
-      batch.map(async (issue) => {
-        if (!issue.slug) return;
-        const file = await github.readFile(postPath(issue.slug));
-        const date = file && futureDate(readPostFile(file, issue.title).date);
-        if (date) dates.set(issue.number, date);
-      }),
-    );
-  }
-  return dates;
+type Card = Omit<
+  PostCard,
+  "liveUrl" | "scheduledFor" | "ageNote" | "stats" | "rewrite" | "slugUnknown"
+>;
+
+/** What the date, the rewrite note and Search Console add to a card. */
+function finishCard(
+  card: Card,
+  notes: Map<string, RewriteNote>,
+  stats: Awaited<ReturnType<typeof pageStats>>,
+): PostCard {
+  const live = card.column === "watching";
+  const scheduledFor = live ? futureDate(card.publishedOn) : null;
+  const liveUrl = live ? liveUrlFor(card.slug, scheduledFor) : null;
+  const key = liveUrl ? pageKey(liveUrl) : null;
+  const numbers =
+    key && stats.status === "ok" ? sumRows(stats.byPage.get(key) ?? []) : null;
+  const rewrite = (live && card.slug && notes.get(card.slug)) || null;
+  return {
+    ...card,
+    scheduledFor,
+    liveUrl,
+    stats: numbers,
+    rewrite,
+    ageNote: numbers
+      ? ageNote({
+          publishedOn: card.publishedOn,
+          rewrittenOn: rewrite?.date ?? null,
+          views: numbers.views,
+          today: siteToday(),
+        })
+      : null,
+    slugUnknown: live && !card.slug,
+  };
 }
+
+function issueCard(
+  issue: PostIssue & { column: PostCard["column"] },
+  published: Published[],
+): Card {
+  return {
+    number: issue.number,
+    slug: issue.slug,
+    title: issue.title,
+    column: issue.column,
+    state: issue.state,
+    smallKind: issue.smallKind,
+    keyword: issue.keyword,
+    briefUnreadable: issue.brief === null,
+    publishedOn:
+      published.find((post) => post.slug === issue.slug)?.date ?? null,
+    check: issue.check,
+  };
+}
+
+function publishedCard(post: Published): Card {
+  return {
+    number: null,
+    slug: post.slug,
+    title: post.title,
+    column: "watching",
+    state: null,
+    smallKind: null,
+    keyword: null,
+    briefUnreadable: false,
+    publishedOn: post.date,
+    check: null,
+  };
+}
+
+const hasColumn = (
+  issue: PostIssue,
+): issue is PostIssue & { column: PostCard["column"] } => issue.column !== null;
 
 async function loadBoard(project: Project): Promise<PipelineBoard> {
   const connection = await connect(project);
@@ -124,54 +172,56 @@ async function loadBoard(project: Project): Promise<PipelineBoard> {
   const { github, repo } = connection;
 
   try {
-    const [rawIssues, rawPulls, topicsFile, saved] = await Promise.all([
+    const [rawIssues, topicsFile, saved, published] = await Promise.all([
       github.listPostIssues(),
-      github.listPulls(),
       github.readFile(TOPICS_PATH),
       savedKeywords(project.projectId),
+      listPublished(github),
     ]);
-    const pulls = pullByIssue(rawPulls, repo);
-    const issues = rawIssues.map((raw) =>
-      withPull(readIssue(raw), pulls.get(raw.number)),
+    const read = rawIssues.map(readIssue);
+    const pulls = await findPulls(
+      github,
+      repo,
+      read
+        .filter(
+          (issue) =>
+            !issue.slug &&
+            !issue.smallKind &&
+            (issue.column === "watching" || issue.column === "approval"),
+        )
+        .map((issue) => issue.number),
+    );
+    const issues = read.map((issue) =>
+      withPull(issue, pulls.get(issue.number)),
     );
     const open = issues.filter(
       (issue) => issue.open && issue.column !== "watching",
     );
+    // A post being rewritten has one card: its open issue's. A stopped
+    // rewrite leaves the live post where it was.
+    const active = open.filter((issue) => issue.state !== "stopped");
+    const rewriting = new Set(active.flatMap((issue) => issue.slug ?? []));
     const live = latestPerSlug(
       issues.filter((issue) => issue.column === "watching"),
-    );
-    const [scheduled, notes, stats] = await Promise.all([
-      scheduledDates(github, live, pulls),
-      rewriteNotes(
-        github,
-        live.flatMap((issue) => (issue.slug ? [issue.slug] : [])),
-      ),
+    ).filter((issue) => !issue.slug || !rewriting.has(issue.slug));
+    const filed = [...open, ...live].filter(hasColumn);
+    const unfiled = withoutFiled(published, [...active, ...live]);
+    const slugs = [...live, ...unfiled].flatMap((post) => post.slug ?? []);
+    const [notes, stats] = await Promise.all([
+      rewriteNotes(github, [...new Set(slugs)]),
       pageStats(project.projectId),
     ]);
 
-    const posts: PostCard[] = [...open, ...live].flatMap((issue) => {
-      if (!issue.column) return [];
-      const scheduledFor = scheduled.get(issue.number) ?? null;
-      const liveUrl = liveUrlFor(issue, scheduledFor);
-      const key = liveUrl ? pageKey(liveUrl) : null;
-      return {
-        number: issue.number,
-        title: issue.title,
-        column: issue.column,
-        state: issue.state,
-        smallKind: issue.smallKind,
-        keyword: issue.keyword,
-        briefUnreadable: issue.brief === null,
-        liveUrl,
-        scheduledFor,
-        check: issue.check,
-        stats:
-          key && stats.status === "ok"
-            ? sumRows(stats.byPage.get(key) ?? [])
-            : null,
-        rewrite: (issue.slug && notes.get(issue.slug)) || null,
-      };
-    });
+    const posts = [
+      ...filed.map((issue) => issueCard(issue, published)),
+      ...unfiled.map(publishedCard),
+    ].map((card) => finishCard(card, notes, stats));
+    posts.sort((a, b) =>
+      // Open issues keep GitHub's order, newest first.
+      a.column === "watching" && b.column === "watching"
+        ? watchingOrder(a, b)
+        : 0,
+    );
 
     const topics = topicsFile === null ? undefined : parseTopics(topicsFile);
     const ideas = rankIdeas({
@@ -180,11 +230,7 @@ async function loadBoard(project: Project): Promise<PipelineBoard> {
       published: topics?.published ?? [],
       posts: [
         ...issues.filter((issue) => issue.column),
-        ...planJson.posts.map((post) => ({
-          title: post.title,
-          slug: post.slug,
-          keyword: "keyword" in post ? String(post.keyword) : null,
-        })),
+        ...published.map((post) => ({ ...post, keyword: null })),
       ],
     });
 
