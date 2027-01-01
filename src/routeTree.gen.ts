@@ -63,6 +63,7 @@ import { Route as AppPProjectIdDomainRouteImport } from './routes/_app/p/$projec
 import { Route as AppPProjectIdFixQueueRouteImport } from './routes/_app/p/$projectId/fix-queue'
 import { Route as AppPProjectIdKeywordsRouteImport } from './routes/_app/p/$projectId/keywords'
 import { Route as AppPProjectIdLocalSeoRouteImport } from './routes/_app/p/$projectId/local-seo'
+import { Route as AppPProjectIdPipelineRouteImport } from './routes/_app/p/$projectId/pipeline'
 import { Route as AppPProjectIdPromptExplorerRouteImport } from './routes/_app/p/$projectId/prompt-explorer'
 import { Route as AppPProjectIdRankTrackingRouteImport } from './routes/_app/p/$projectId/rank-tracking'
 import { Route as AppPProjectIdSavedRouteImport } from './routes/_app/p/$projectId/saved'
@@ -363,6 +364,11 @@ const AppPProjectIdLocalSeoRoute = AppPProjectIdLocalSeoRouteImport.update({
   path: '/local-seo',
   getParentRoute: () => AppPProjectIdRouteRoute,
 } as any)
+const AppPProjectIdPipelineRoute = AppPProjectIdPipelineRouteImport.update({
+  id: '/pipeline',
+  path: '/pipeline',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
 const AppPProjectIdPromptExplorerRoute =
   AppPProjectIdPromptExplorerRouteImport.update({
     id: '/prompt-explorer',
@@ -564,6 +570,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/fix-queue': typeof AppPProjectIdFixQueueRoute
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
+  '/p/$projectId/pipeline': typeof AppPProjectIdPipelineRoute
   '/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
   '/p/$projectId/rank-tracking': typeof AppPProjectIdRankTrackingRouteWithChildren
   '/p/$projectId/saved': typeof AppPProjectIdSavedRoute
@@ -639,6 +646,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
   '/p/$projectId/fix-queue': typeof AppPProjectIdFixQueueRoute
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
+  '/p/$projectId/pipeline': typeof AppPProjectIdPipelineRoute
   '/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
   '/p/$projectId/saved': typeof AppPProjectIdSavedRoute
   '/p/$projectId/search-performance': typeof AppPProjectIdSearchPerformanceRoute
@@ -720,6 +728,7 @@ export interface FileRoutesById {
   '/_app/p/$projectId/fix-queue': typeof AppPProjectIdFixQueueRoute
   '/_app/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/_app/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
+  '/_app/p/$projectId/pipeline': typeof AppPProjectIdPipelineRoute
   '/_app/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
   '/_app/p/$projectId/rank-tracking': typeof AppPProjectIdRankTrackingRouteWithChildren
   '/_app/p/$projectId/saved': typeof AppPProjectIdSavedRoute
@@ -801,6 +810,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/fix-queue'
     | '/p/$projectId/keywords'
     | '/p/$projectId/local-seo'
+    | '/p/$projectId/pipeline'
     | '/p/$projectId/prompt-explorer'
     | '/p/$projectId/rank-tracking'
     | '/p/$projectId/saved'
@@ -876,6 +886,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/domain'
     | '/p/$projectId/fix-queue'
     | '/p/$projectId/keywords'
+    | '/p/$projectId/pipeline'
     | '/p/$projectId/prompt-explorer'
     | '/p/$projectId/saved'
     | '/p/$projectId/search-performance'
@@ -956,6 +967,7 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/fix-queue'
     | '/_app/p/$projectId/keywords'
     | '/_app/p/$projectId/local-seo'
+    | '/_app/p/$projectId/pipeline'
     | '/_app/p/$projectId/prompt-explorer'
     | '/_app/p/$projectId/rank-tracking'
     | '/_app/p/$projectId/saved'
@@ -1398,6 +1410,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdLocalSeoRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
+    '/_app/p/$projectId/pipeline': {
+      id: '/_app/p/$projectId/pipeline'
+      path: '/pipeline'
+      fullPath: '/p/$projectId/pipeline'
+      preLoaderRoute: typeof AppPProjectIdPipelineRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
     '/_app/p/$projectId/prompt-explorer': {
       id: '/_app/p/$projectId/prompt-explorer'
       path: '/prompt-explorer'
@@ -1677,6 +1696,7 @@ interface AppPProjectIdRouteRouteChildren {
   AppPProjectIdFixQueueRoute: typeof AppPProjectIdFixQueueRoute
   AppPProjectIdKeywordsRoute: typeof AppPProjectIdKeywordsRoute
   AppPProjectIdLocalSeoRoute: typeof AppPProjectIdLocalSeoRouteWithChildren
+  AppPProjectIdPipelineRoute: typeof AppPProjectIdPipelineRoute
   AppPProjectIdPromptExplorerRoute: typeof AppPProjectIdPromptExplorerRoute
   AppPProjectIdRankTrackingRoute: typeof AppPProjectIdRankTrackingRouteWithChildren
   AppPProjectIdSavedRoute: typeof AppPProjectIdSavedRoute
@@ -1701,6 +1721,7 @@ const AppPProjectIdRouteRouteChildren: AppPProjectIdRouteRouteChildren = {
   AppPProjectIdFixQueueRoute: AppPProjectIdFixQueueRoute,
   AppPProjectIdKeywordsRoute: AppPProjectIdKeywordsRoute,
   AppPProjectIdLocalSeoRoute: AppPProjectIdLocalSeoRouteWithChildren,
+  AppPProjectIdPipelineRoute: AppPProjectIdPipelineRoute,
   AppPProjectIdPromptExplorerRoute: AppPProjectIdPromptExplorerRoute,
   AppPProjectIdRankTrackingRoute: AppPProjectIdRankTrackingRouteWithChildren,
   AppPProjectIdSavedRoute: AppPProjectIdSavedRoute,

@@ -4,6 +4,12 @@ declare namespace Cloudflare {
     // Runs five web research tools on ReplyNodes (self-hosted only).
     REPLYNODES_API_KEY?: string;
     REPLYNODES_API_URL?: string;
+    // The Content Pipeline board (self-hosted only): the "owner/name" of the
+    // repository with the post issues, a read token for it, and the draft
+    // limit (default 5).
+    BOARD_GITHUB_REPO?: string;
+    BOARD_GITHUB_TOKEN?: string;
+    BOARD_MAX_DRAFTS?: string;
     // Set to "openrouter" to collect AI Visibility answers for ChatGPT, Gemini,
     // Claude and Perplexity through OPENROUTER_API_KEY instead of DataForSEO.
     AI_TRACKING_PROVIDER?: string;

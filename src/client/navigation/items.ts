@@ -14,8 +14,8 @@ import {
 import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
 import { SparkScanIcon } from "./SparkScanIcon";
-// replynodes: Fix Queue and Content Calendar.
-import { calendarItem, fixQueueItem } from "@/replynodes/nav";
+// replynodes: Fix Queue, Content Pipeline and Content Calendar.
+import { calendarItem, fixQueueItem, pipelineItem } from "@/replynodes/nav";
 
 export enum Tool {
   Keywords = "Keywords",
@@ -132,6 +132,7 @@ export function getProjectNavGroups(
           params,
           icon: TrendUpIcon,
         },
+        pipelineItem(params), // replynodes:
         calendarItem(params), // replynodes:
         {
           label: "Site Audit",

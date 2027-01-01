@@ -1,4 +1,8 @@
-import { CalendarDotsIcon, ListChecksIcon } from "@phosphor-icons/react";
+import {
+  CalendarDotsIcon,
+  KanbanIcon,
+  ListChecksIcon,
+} from "@phosphor-icons/react";
 import { linkOptions } from "@tanstack/react-router";
 
 // Our pages in the sidebar's My Site group.
@@ -18,5 +22,14 @@ export function calendarItem(params: { projectId: string }) {
     to: "/p/$projectId/calendar",
     params,
     icon: CalendarDotsIcon,
+  });
+}
+
+export function pipelineItem(params: { projectId: string }) {
+  return linkOptions({
+    label: "Content Pipeline",
+    to: "/p/$projectId/pipeline",
+    params,
+    icon: KanbanIcon,
   });
 }
