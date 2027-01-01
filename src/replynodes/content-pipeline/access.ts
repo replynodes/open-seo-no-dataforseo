@@ -6,7 +6,11 @@ import {
   isHostedServerAuthMode,
 } from "@/server/lib/runtime-env";
 import { normalizeDomain } from "@/types/schemas/domain";
-import { createBoardGithub } from "./github";
+import {
+  BoardGithubError,
+  createBoardGithub,
+  type BoardGithub,
+} from "./github";
 
 // Who may see the board, and what its pages are.
 
@@ -94,4 +98,26 @@ export async function savedKeywords(projectId: string) {
     order: "desc",
   });
   return rows;
+}
+
+/** Why the token can't write, or null when it can. */
+export async function noWriteReason(
+  github: BoardGithub,
+): Promise<string | null> {
+  try {
+    const repo = await github.getRepo();
+    const allowed = repo?.permissions?.push
+      ? await Promise.all([
+          github.mayPost("/git/refs"),
+          github.mayPost("/issues"),
+          github.mayPost("/pulls"),
+        ])
+      : [false];
+    return allowed.every(Boolean)
+      ? null
+      : "BOARD_GITHUB_TOKEN can’t write. It needs read and write access to Contents, Issues and Pull requests.";
+  } catch (error) {
+    if (!(error instanceof BoardGithubError)) throw error;
+    return `Write access couldn’t be checked. ${error.message}`;
+  }
 }

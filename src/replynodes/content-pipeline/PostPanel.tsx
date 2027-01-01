@@ -15,6 +15,7 @@ import {
 } from "@/client/components/ui/sheet";
 import { safeHttpUrl } from "@/shared/safe-url";
 import { COLUMN_TITLE, historyLabel, shortDate, STATE_LABEL } from "./labels";
+import { IdeaActions, PostActions, type Gate } from "./Actions";
 import { PostMarkdown } from "./PostMarkdown";
 import { Failed } from "./Failed";
 import { Performance } from "./Performance";
@@ -31,9 +32,11 @@ export type Selection =
 export function PostPanel({
   projectId,
   selected,
+  gate,
   onClose,
 }: {
   projectId: string;
+  gate: Gate;
   /** Null while closed. */
   selected: Selection | null;
   onClose: () => void;
@@ -59,13 +62,19 @@ export function PostPanel({
       >
         <div ref={focusRef} tabIndex={-1} className="cp-focus" />
         {!shown ? null : "idea" in shown ? (
-          <IdeaBody idea={shown.idea} />
+          <IdeaBody
+            key={shown.idea.keyword}
+            projectId={projectId}
+            idea={shown.idea}
+            gate={gate}
+          />
         ) : (
           <PanelBody
             key={shown.ref}
             projectId={projectId}
             selected={shown.ref}
             card={shown.card}
+            gate={gate}
           />
         )}
       </SheetContent>
@@ -124,7 +133,15 @@ function KeywordRow({
   );
 }
 
-function IdeaBody({ idea }: { idea: IdeaCard }) {
+function IdeaBody({
+  projectId,
+  idea,
+  gate,
+}: {
+  projectId: string;
+  idea: IdeaCard;
+  gate: Gate;
+}) {
   return (
     <>
       <header className="cp-panel-head">
@@ -145,6 +162,7 @@ function IdeaBody({ idea }: { idea: IdeaCard }) {
             <p className="cp-warn">Already covered by “{idea.coveredBy}”</p>
           ) : null}
         </section>
+        <IdeaActions projectId={projectId} keyword={idea.keyword} gate={gate} />
       </div>
     </>
   );
@@ -154,11 +172,13 @@ function PanelBody({
   projectId,
   selected,
   card,
+  gate,
 }: {
   projectId: string;
   /** An issue number or a slug. */
   selected: number | string;
   card: PostCard | null;
+  gate: Gate;
 }) {
   const [tab, setTab] = useState<Tab>("details");
   const query = useQuery({
@@ -223,7 +243,20 @@ function PanelBody({
         ) : !post ? (
           <p className="cp-sub">This post isn't on GitHub any more.</p>
         ) : tab === "details" ? (
-          <Details post={post} />
+          <>
+            <PostActions
+              projectId={projectId}
+              selected={selected}
+              column={column ?? null}
+              state={state ?? null}
+              isOpen={post.issue?.open ?? false}
+              problem={post.issue?.check === "problem"}
+              small={Boolean(post.issue?.smallKind)}
+              live={post.liveUrl !== null}
+              gate={gate}
+            />
+            <Details post={post} />
+          </>
         ) : (
           <PostText post={post} />
         )}
