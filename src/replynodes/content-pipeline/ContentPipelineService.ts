@@ -12,12 +12,22 @@ import {
   latestPerSlug,
   latestRewrite,
   parseTopics,
+  pullByIssue,
   rankIdeas,
   readIssue,
+  withPull,
+  type PostIssue,
 } from "./board";
-import { connect, liveUrlFor, savedKeywords, type Project } from "./access";
-import { BoardGithubError, type BoardGithub } from "./github";
+import {
+  connect,
+  futureDate,
+  liveUrlFor,
+  savedKeywords,
+  type Project,
+} from "./access";
+import { BoardGithubError, type BoardGithub, type GithubPull } from "./github";
 import { getPerformance, getPost } from "./postDetail";
+import { postPath, readPostFile } from "./postText";
 import type { PipelineBoard, PostCard, RewriteNote } from "./schema";
 import { pageKey, sumRows } from "./stats";
 
@@ -28,6 +38,8 @@ const TOPICS_PATH = "content/strategy/seo-topics.yaml";
 const REWRITES_DIR = "content/strategy/rewrites";
 const DEFAULT_MAX_DRAFTS = 5;
 const IDEAS_SHOWN = 50;
+/** A publish date further ahead than this after merging is not looked for. */
+const SCHEDULE_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
 
 async function maxDrafts(): Promise<number> {
   const value = Number(await getOptionalEnvValue("BOARD_MAX_DRAFTS"));
@@ -82,23 +94,54 @@ async function rewriteNotes(github: BoardGithub, slugs: string[]) {
   return notes;
 }
 
+/** Publish dates still ahead, by issue, of recently merged posts. */
+async function scheduledDates(
+  github: BoardGithub,
+  live: PostIssue[],
+  pulls: Map<number, GithubPull>,
+) {
+  const recent = live.filter((issue) => {
+    const merged = pulls.get(issue.number)?.merged_at;
+    return merged && Date.now() - Date.parse(merged) < SCHEDULE_WINDOW_MS;
+  });
+  const dates = new Map<number, string>();
+  for (const batch of chunk(recent, 6)) {
+    await Promise.all(
+      batch.map(async (issue) => {
+        if (!issue.slug) return;
+        const file = await github.readFile(postPath(issue.slug));
+        const date = file && futureDate(readPostFile(file, issue.title).date);
+        if (date) dates.set(issue.number, date);
+      }),
+    );
+  }
+  return dates;
+}
+
 async function loadBoard(project: Project): Promise<PipelineBoard> {
   const connection = await connect(project);
   if (!connection.ok) return connection.why;
-  const { github } = connection;
+  const { github, repo } = connection;
 
   try {
-    const [rawIssues, topicsFile, saved] = await Promise.all([
+    const [rawIssues, rawPulls, topicsFile, saved] = await Promise.all([
       github.listPostIssues(),
+      github.listPulls(),
       github.readFile(TOPICS_PATH),
       savedKeywords(project.projectId),
     ]);
-    const issues = rawIssues.map(readIssue);
-    const open = issues.filter((issue) => issue.open);
+    const pulls = pullByIssue(rawPulls, repo);
+    const issues = rawIssues.map((raw) =>
+      withPull(readIssue(raw), pulls.get(raw.number)),
+    );
+    const open = issues.filter(
+      (issue) => issue.open && issue.column !== "watching",
+    );
     const live = latestPerSlug(
       issues.filter((issue) => issue.column === "watching"),
     );
-    const [notes, stats] = await Promise.all([
+    const [scheduled, notes, stats] = await Promise.all([
+      scheduledDates(github, live, pulls),
       rewriteNotes(
         github,
         live.flatMap((issue) => (issue.slug ? [issue.slug] : [])),
@@ -108,7 +151,8 @@ async function loadBoard(project: Project): Promise<PipelineBoard> {
 
     const posts: PostCard[] = [...open, ...live].flatMap((issue) => {
       if (!issue.column) return [];
-      const liveUrl = liveUrlFor(issue);
+      const scheduledFor = scheduled.get(issue.number) ?? null;
+      const liveUrl = liveUrlFor(issue, scheduledFor);
       const key = liveUrl ? pageKey(liveUrl) : null;
       return {
         number: issue.number,
@@ -117,7 +161,9 @@ async function loadBoard(project: Project): Promise<PipelineBoard> {
         state: issue.state,
         smallKind: issue.smallKind,
         keyword: issue.keyword,
+        briefUnreadable: issue.brief === null,
         liveUrl,
+        scheduledFor,
         check: issue.check,
         stats:
           key && stats.status === "ok"
@@ -127,10 +173,11 @@ async function loadBoard(project: Project): Promise<PipelineBoard> {
       };
     });
 
-    const topics = topicsFile === null ? [] : parseTopics(topicsFile);
+    const topics = topicsFile === null ? undefined : parseTopics(topicsFile);
     const ideas = rankIdeas({
       saved,
-      topics: topics ?? [],
+      topics: topics?.approved ?? [],
+      published: topics?.published ?? [],
       posts: [
         ...issues.filter((issue) => issue.column),
         ...planJson.posts.map((post) => ({

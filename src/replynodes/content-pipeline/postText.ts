@@ -9,6 +9,11 @@ const FRONT_MATTER_RE = /^﻿?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 const frontMatterSchema = z.object({
   title: z.string().optional().catch(undefined),
   description: z.string().optional().catch(undefined),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .catch(undefined),
 });
 
 function readFrontMatter(yaml: string) {
@@ -47,23 +52,11 @@ export function readPostFile(file: string, fallbackTitle: string) {
   return {
     title: meta.title ?? fallbackTitle,
     description: meta.description ?? null,
+    date: meta.date ?? null,
     markdown,
     wordCount: countWords(markdown),
   };
 }
 
-/** The post among a pull request's changed files. */
-export function findPostFile(
-  files: { filename: string; status: string }[],
-): string | null {
-  const posts = files
-    .filter(
-      (file) =>
-        file.status !== "removed" &&
-        /\.mdx?$/i.test(file.filename) &&
-        !file.filename.startsWith("content/strategy/") &&
-        !file.filename.split("/").includes(".."),
-    )
-    .map((file) => file.filename);
-  return posts.find((name) => /blog|posts?\//i.test(name)) ?? posts[0] ?? null;
-}
+/** Where the blog keeps a post. */
+export const postPath = (slug: string) => `content/blog/${slug}.mdx`;

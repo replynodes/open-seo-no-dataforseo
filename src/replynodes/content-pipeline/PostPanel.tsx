@@ -168,7 +168,11 @@ function Details({ post }: { post: PipelinePost }) {
       <section className="cp-section">
         <h3>Keywords</h3>
         {post.keywords.length === 0 ? (
-          <p className="cp-sub">The issue names no keyword.</p>
+          <p className="cp-sub">
+            {post.briefUnreadable
+              ? "The brief can't be read."
+              : "The brief names no keyword."}
+          </p>
         ) : (
           post.keywords.map((row) => (
             <div key={row.keyword} className="cp-keyword">
@@ -187,6 +191,9 @@ function Details({ post }: { post: PipelinePost }) {
       </section>
       <section className="cp-section">
         <h3>Draft</h3>
+        {post.scheduledFor ? (
+          <p>Scheduled for {shortDate(post.scheduledFor)}</p>
+        ) : null}
         <p>
           {post.post ? `${fmtInt(post.post.wordCount)} words` : "No text yet."}
         </p>
@@ -209,20 +216,7 @@ function Details({ post }: { post: PipelinePost }) {
       </section>
       <section className="cp-section">
         <h3>AI review</h3>
-        {post.reviews.length === 0 ? (
-          <p className="cp-sub">No review yet.</p>
-        ) : (
-          post.reviews.map((review) => (
-            <article key={`${review.author}${review.at}`} className="cp-review">
-              <p className="cp-sub">
-                {review.author}
-                {review.at ? ` · ${shortDate(review.at)}` : ""}
-                {review.verdict ? ` · ${review.verdict}` : ""}
-              </p>
-              <PostMarkdown>{review.body}</PostMarkdown>
-            </article>
-          ))
-        )}
+        <Review review={post.review} />
       </section>
       <section className="cp-section">
         <h3>History</h3>
@@ -235,6 +229,46 @@ function Details({ post }: { post: PipelinePost }) {
           ))}
         </ul>
       </section>
+    </>
+  );
+}
+
+function Review({ review }: { review: PipelinePost["review"] }) {
+  if (!review) return <p className="cp-sub">No review yet.</p>;
+  if (review.status === "unverified") {
+    return (
+      <p className="cp-sub">
+        GitHub wouldn’t say whether the reviewer can write to the repository, so
+        the review isn’t shown.
+      </p>
+    );
+  }
+  return (
+    <>
+      <p className={review.passed ? "cp-pass" : "cp-bad"}>
+        {review.passed ? "Passed" : "Failed"}
+      </p>
+      <p className="cp-sub">
+        {review.author} · {shortDate(review.at)} · commit {review.commit}
+      </p>
+      {review.outdated ? (
+        <p className="cp-warn">
+          This review is of an older version than the pull request’s newest.
+        </p>
+      ) : null}
+      <ul className="cp-checks">
+        {review.checks.map((check) => (
+          <li key={check.name}>
+            <span className={check.passed ? "cp-pass" : "cp-bad"}>
+              {check.passed ? "Pass" : "Fail"}
+            </span>
+            <span>
+              {check.name}
+              <span className="cp-sub">{check.note}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

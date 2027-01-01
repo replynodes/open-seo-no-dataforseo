@@ -21,15 +21,24 @@ access to Contents, Issues and Pull requests.
 
 ## What the repository holds
 
-**A post is an issue labelled `post`.** Its body has these lines:
+**A post is an issue labelled `post`.** Its body has exactly one fenced `json`
+block, the brief. Text outside it is ignored.
 
-```
-Keyword: example keyword
-Slug: example-post
+```json
+{
+  "version": 1,
+  "kind": "new",
+  "keyword": "example keyword",
+  "volume": 100,
+  "difficulty": 20
+}
 ```
 
-Without a `Slug:` line a live post shows no numbers and no link. The issue's
-state label places it:
+`kind` is `new`, `rewrite`, `edit` or `fix`. A rewrite adds `slug`. An `edit` or
+`fix` doesn't count as a draft. If the block can't be read, the card shows the
+issue title and "Brief can't be read".
+
+The issue's state label places it:
 
 | Label                                                          | Column        |
 | -------------------------------------------------------------- | ------------- |
@@ -38,24 +47,37 @@ state label places it:
 | `post:ready`                                                   | Your Approval |
 | Closed as completed                                            | Watching      |
 
-- `kind:fix` or `kind:edit` marks a small fix or an owner edit. It doesn't
-  count as a draft.
-- On a closed issue, `check:problem` shows "Published with a problem" and
-  `check:ok` shows that the check passed.
+On a closed issue, `check:problem` shows "Published with a problem" and
+`check:ok` shows that the check passed.
 
-**Its pull request** is a branch of the same repository whose description says
-`Closes #<issue number>`. Pull requests from forks are ignored. The post is the
-first Markdown or MDX file it changes outside `content/strategy/`, with `title`
-and `description` in its front matter. **The AI review** is the pull request's
-reviews and comments by people with access to the repository.
+**Its pull request** is the branch `post/<issue number>-<slug>` in the same
+repository. Pull requests from forks are ignored. Once it is merged the post is
+approved: it shows under Watching, even with the issue still open.
 
-**Approved topics** are in `content/strategy/seo-topics.yaml`:
+**The post** is `content/blog/<slug>.mdx`, with `title`, `description` and
+`date` (`YYYY-MM-DD`) in its front matter. A date after today means scheduled.
+Dates are checked for posts merged in the last 90 days.
+
+**The AI review** is the newest pull request comment holding
+`<!-- blog-watcher -->` from an account that can write to the repository:
+
+```
+<!-- blog-watcher -->
+Review of commit abc1234: **pass**
+- PASS facts_sourced: note
+- FAIL reads_well: note
+```
+
+**Topics** are in `content/strategy/seo-topics.yaml`. An `approved` topic is an
+idea; a `published` one marks its keywords as covered.
 
 ```yaml
+version: 1
 topics:
-  - keyword: example keyword
-    title: An example title
-    status: approved
+  - primary_query: example keyword
+    secondary_queries: [another keyword]
+    working_title: An example title
+    state: approved
 ```
 
 **Rewrite notes** are in `content/strategy/rewrites/<slug>.json`:
@@ -69,7 +91,13 @@ topics:
       "issue": 12,
       "why": "Clicks fell.",
       "changed": "New title and examples.",
-      "before": { "views": 100, "clicks": 4 }
+      "before": {
+        "views": 100,
+        "clicks": 4,
+        "position": 12.5,
+        "from": "2025-12-15",
+        "to": "2026-01-11"
+      }
     }
   ]
 }

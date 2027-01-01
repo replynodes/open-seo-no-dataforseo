@@ -24,41 +24,59 @@ const COLUMN_BY_STATE: Record<PostState, Column> = {
   ready: "approval",
 };
 
+const text = z.string().max(2000);
+const briefSchema = z.object({
+  version: z.literal(1),
+  kind: z.enum(["new", "rewrite", "edit", "fix"]),
+  keyword: text.nullish(),
+  volume: z.number().nullish(),
+  difficulty: z.number().nullish(),
+  slug: text.nullish(),
+});
+export type Brief = z.infer<typeof briefSchema>;
+
+/** The issue's one ```json block; null when it is missing or not a brief. */
+export function parseBrief(body: string): Brief | null {
+  const blocks = [
+    ...body.matchAll(
+      /^[ \t]*```json[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```[ \t]*\r?$/gim,
+    ),
+  ];
+  if (blocks.length !== 1) return null;
+  try {
+    return briefSchema.parse(JSON.parse(blocks[0][1]));
+  } catch {
+    return null;
+  }
+}
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
+
+/** "/blog/slug/" or "slug" as a slug; null when it is neither. */
+export function toSlug(value: string | null | undefined): string | null {
+  const slug = value?.replace(/^\/?(?:blog\/)?|\/$/g, "") ?? "";
+  return SLUG_RE.test(slug) ? slug : null;
+}
+
 export type PostIssue = {
   number: number;
   title: string;
   open: boolean;
   column: Column | null;
   state: PostState | null;
+  /** Null when the brief can't be read. */
+  brief: Brief | null;
   smallKind: "fix" | "edit" | null;
   keyword: string | null;
   slug: string | null;
   check: "ok" | "problem" | null;
 };
 
-/** The value of a `Name: value` line in an issue's body. */
-function bodyField(body: string, name: string): string | null {
-  const match = new RegExp(
-    `^[ \\t]*(?:[-*][ \\t]+)?(?:\\*\\*)?${name}(?:\\*\\*)?[ \\t]*:(?:\\*\\*)?[ \\t]*(.+)$`,
-    "im",
-  ).exec(body);
-  const value = match?.[1].replace(/[`*]/g, "").trim();
-  return value ? value.slice(0, 200) : null;
-}
-
-const SLUG_RE = /^[a-z0-9]+(?:[-_/][a-z0-9]+)*$/i;
-
 export function readIssue(issue: GithubIssue): PostIssue {
-  const labels = issue.labels.map((label) =>
-    label.name.toLowerCase().replace(/:\s+/, ":"),
-  );
+  const labels = issue.labels.map((label) => label.name.toLowerCase());
   const state =
     POST_STATES.find((name) => labels.includes(`post:${name}`)) ?? null;
-  const body = issue.body ?? "";
-  const kind =
-    labels.find((label) => label.startsWith("kind:"))?.slice(5) ??
-    bodyField(body, "kind")?.toLowerCase();
-  const slug = bodyField(body, "slug")?.replace(/^\/|\/$/g, "") ?? null;
+  const brief = parseBrief(issue.body ?? "");
   const open = issue.state === "open";
   const dropped =
     !open && (issue.state_reason === "not_planned" || state === "stopped");
@@ -74,9 +92,11 @@ export function readIssue(issue: GithubIssue): PostIssue {
         ? null
         : "watching",
     state,
-    smallKind: kind === "fix" || kind === "edit" ? kind : null,
-    keyword: bodyField(body, "keyword"),
-    slug: slug && SLUG_RE.test(slug) ? slug : null,
+    brief,
+    smallKind:
+      brief?.kind === "fix" || brief?.kind === "edit" ? brief.kind : null,
+    keyword: brief?.keyword ?? null,
+    slug: toSlug(brief?.slug),
     check: open
       ? null
       : labels.includes("check:problem")
@@ -87,9 +107,63 @@ export function readIssue(issue: GithubIssue): PostIssue {
   };
 }
 
+const BRANCH_RE = /^post\/(\d+)-(.+)$/;
+
+const pullRank = (pull: GithubPull) =>
+  pull.merged_at ? 2 : pull.state === "open" ? 1 : 0;
+
+/**
+ * The pull request of each issue, by its branch post/<issue>-<slug>. Only
+ * branches in the repository itself count: on a public repo anyone can open a
+ * pull request from a fork, and its text must not become our post.
+ */
+export function pullByIssue(
+  pulls: GithubPull[],
+  repo: string,
+): Map<number, GithubPull> {
+  const found = new Map<number, GithubPull>();
+  for (const pull of pulls) {
+    if (pull.head.repo?.full_name.toLowerCase() !== repo.toLowerCase()) {
+      continue;
+    }
+    const match = BRANCH_RE.exec(pull.head.ref);
+    if (!match) continue;
+    const number = Number(match[1]);
+    const current = found.get(number);
+    if (
+      !current ||
+      pullRank(pull) > pullRank(current) ||
+      (pullRank(pull) === pullRank(current) &&
+        pull.updated_at > current.updated_at)
+    ) {
+      found.set(number, pull);
+    }
+  }
+  return found;
+}
+
+/**
+ * The issue with what its pull request says: the slug from its branch, and a
+ * merged pull request means approved, whatever the issue's labels say.
+ */
+export function withPull(
+  issue: PostIssue,
+  pull: GithubPull | undefined,
+): PostIssue {
+  if (!pull) return issue;
+  const slug = toSlug(BRANCH_RE.exec(pull.head.ref)?.[2]) ?? issue.slug;
+  const approved = pull.merged_at && issue.column;
+  return { ...issue, slug, column: approved ? "watching" : issue.column };
+}
+
 export function countDrafts(issues: PostIssue[]): number {
-  return issues.filter((issue) => issue.open && issue.state && !issue.smallKind)
-    .length;
+  return issues.filter(
+    (issue) =>
+      issue.open &&
+      issue.state &&
+      issue.column !== "watching" &&
+      !issue.smallKind,
+  ).length;
 }
 
 /** One card per live post: the newest closed issue for each slug. */
@@ -105,75 +179,57 @@ export function latestPerSlug(issues: PostIssue[]): PostIssue[] {
   });
 }
 
-const CLOSES_RE =
-  /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)\b/gi;
-
-const pullRank = (pull: GithubPull) =>
-  pull.merged_at ? 2 : pull.state === "open" ? 1 : 0;
-
-/**
- * The pull request of each issue. Only branches in the repository itself
- * count: on a public repo anyone can open a pull request from a fork that
- * says "Closes #12", and its text must not become our post.
- */
-export function pullByIssue(
-  pulls: GithubPull[],
-  repo: string,
-): Map<number, GithubPull> {
-  const found = new Map<number, GithubPull>();
-  for (const pull of pulls) {
-    if (pull.head.repo?.full_name.toLowerCase() !== repo.toLowerCase()) {
-      continue;
-    }
-    for (const match of (pull.body ?? "").matchAll(CLOSES_RE)) {
-      const number = Number(match[1]);
-      const current = found.get(number);
-      if (
-        !current ||
-        pullRank(pull) > pullRank(current) ||
-        (pullRank(pull) === pullRank(current) &&
-          pull.updated_at > current.updated_at)
-      ) {
-        found.set(number, pull);
-      }
-    }
-  }
-  return found;
-}
-
 // ─── Ideas ───
 
 const topicSchema = z.object({
-  keyword: z.string().min(1),
-  title: z.string().nullish(),
-  status: z.string().nullish(),
-  approved: z.boolean().nullish(),
+  state: z.string(),
+  primary_query: z.string().min(1),
+  secondary_queries: z.array(z.string()).nullish().catch(null),
+  search_intent: z.string().nullish().catch(null),
+  working_title: z.string().nullish().catch(null),
+  published_slug: z.string().nullish().catch(null),
 });
 
-/** Approved topics of seo-topics.yaml; null when the file can't be read. */
-export function parseTopics(
-  text: string,
-): { keyword: string; title: string | null }[] | null {
+export type Topics = {
+  approved: { keyword: string; title: string | null; intent: string | null }[];
+  /** Published topics: posts that already cover their keywords. */
+  published: CoveringPost[];
+};
+
+/** seo-topics.yaml; null when the file can't be read. */
+export function parseTopics(file: string): Topics | null {
   let data: unknown;
   try {
-    data = parseYaml(text);
+    data = parseYaml(file);
   } catch {
     return null;
   }
-  const parsed = z
-    .union([
-      z.array(z.unknown()),
-      z.object({ topics: z.array(z.unknown()) }).transform((d) => d.topics),
-    ])
-    .safeParse(data);
+  const parsed = z.object({ topics: z.array(z.unknown()) }).safeParse(data);
   if (!parsed.success) return null;
-  return parsed.data.flatMap((entry) => {
+  const topics: Topics = { approved: [], published: [] };
+  for (const entry of parsed.data.topics) {
     const topic = topicSchema.safeParse(entry);
-    if (!topic.success) return [];
-    const { keyword, title, status, approved } = topic.data;
-    if (approved !== true && status?.toLowerCase() !== "approved") return [];
-    return [{ keyword, title: title ?? null }];
-  });
+    if (!topic.success) continue;
+    const { state, primary_query, secondary_queries, working_title } =
+      topic.data;
+    if (state === "approved") {
+      topics.approved.push({
+        keyword: primary_query,
+        title: working_title ?? null,
+        intent: topic.data.search_intent ?? null,
+      });
+    } else if (state === "published") {
+      const slug = toSlug(topic.data.published_slug);
+      for (const keyword of [primary_query, ...(secondary_queries ?? [])]) {
+        topics.published.push({
+          title: working_title ?? slug ?? primary_query,
+          slug,
+          keyword,
+        });
+      }
+    }
+  }
+  return topics;
 }
 
 export type IdeaKeyword = {
@@ -228,8 +284,11 @@ function reason(idea: Omit<IdeaCard, "why" | "coveredBy">): string {
  */
 export function rankIdeas(input: {
   saved: IdeaKeyword[];
-  topics: { keyword: string; title: string | null }[];
+  topics: Topics["approved"];
+  /** Posts with an issue: their keyword is taken. */
   posts: CoveringPost[];
+  /** Posts already on the site: their keywords are flagged. */
+  published?: CoveringPost[];
 }): IdeaCard[] {
   // A keyword saved for several markets keeps the one with most searches.
   const saved = new Map<string, IdeaKeyword>();
@@ -249,12 +308,17 @@ export function rankIdeas(input: {
       post.keyword ? [normalizeKeyword(post.keyword)] : [],
     ),
   );
-  const posts = input.posts.map((post) => ({
+  const covering = [...input.posts, ...(input.published ?? [])];
+  const posts = covering.map((post) => ({
     title: post.title,
+    keyword: post.keyword ? normalizeKeyword(post.keyword) : null,
     inSlug: new Set(keywordWords(post.slug ?? "")),
     inTitle: new Set(keywordWords(post.title)),
   }));
   const coveredBy = (keyword: string) => {
+    const key = normalizeKeyword(keyword);
+    const named = posts.find((post) => post.keyword === key);
+    if (named) return named.title;
     const words = keywordWords(keyword);
     // One word is too loose to call a keyword covered.
     if (words.length < 2) return null;
@@ -276,7 +340,7 @@ export function rankIdeas(input: {
       keyword: row?.keyword ?? topic?.keyword ?? key,
       title: topic?.title ?? null,
       approvedTopic: Boolean(topic),
-      intent: toIntent(row?.intent),
+      intent: toIntent(row?.intent ?? topic?.intent),
       keywordDifficulty: row?.keywordDifficulty ?? null,
       searchVolume: row?.searchVolume ?? null,
     };
@@ -306,20 +370,37 @@ const rewriteFileSchema = z.object({
       why: z.string(),
       changed: z.string(),
       before: z
-        .union([
-          z.string(),
-          z.record(z.string(), z.union([z.string(), z.number()])),
-        ])
-        .nullish(),
+        .object({
+          views: z.number().nullish(),
+          clicks: z.number().nullish(),
+          position: z.number().nullish(),
+          from: z.string().nullish(),
+          to: z.string().nullish(),
+        })
+        .nullish()
+        .catch(null),
     }),
   ),
 });
 
+function beforeText(
+  before: NonNullable<
+    z.infer<typeof rewriteFileSchema>["rewrites"][number]["before"]
+  >,
+): string | null {
+  const numbers = (["views", "clicks", "position"] as const)
+    .flatMap((name) => (before[name] == null ? [] : `${name} ${before[name]}`))
+    .join(", ");
+  const dates =
+    before.from && before.to ? ` (${before.from} to ${before.to})` : "";
+  return numbers ? numbers + dates : null;
+}
+
 /** The newest note in a content/strategy/rewrites/<slug>.json file. */
-export function latestRewrite(text: string): RewriteNote | null {
+export function latestRewrite(file: string): RewriteNote | null {
   let data: unknown;
   try {
-    data = JSON.parse(text);
+    data = JSON.parse(file);
   } catch {
     return null;
   }
@@ -335,11 +416,6 @@ export function latestRewrite(text: string): RewriteNote | null {
     issue: issue ?? null,
     why,
     changed,
-    before:
-      before == null || typeof before === "string"
-        ? (before ?? null)
-        : Object.entries(before)
-            .map(([name, value]) => `${name} ${value}`)
-            .join(", "),
+    before: before ? beforeText(before) : null,
   };
 }

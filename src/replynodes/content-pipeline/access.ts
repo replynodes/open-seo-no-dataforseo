@@ -14,11 +14,31 @@ import { createBoardGithub } from "./github";
 export type Project = { projectId: string; projectDomain: string | null };
 
 // The site these posts belong to, shared with the Content Calendar.
-const { domain: SITE_DOMAIN, postUrl: POST_URL } = planJson;
+const {
+  domain: SITE_DOMAIN,
+  postUrl: POST_URL,
+  timeZone: TIME_ZONE,
+} = planJson;
 
-export function liveUrlFor(issue: PostIssue): string | null {
-  if (issue.column !== "watching" || !issue.slug) return null;
+/** A scheduled post has no page yet. */
+export function liveUrlFor(
+  issue: PostIssue,
+  scheduledFor: string | null,
+): string | null {
+  if (issue.column !== "watching" || !issue.slug || scheduledFor) return null;
   return POST_URL.replaceAll("{slug}", issue.slug);
+}
+
+/** The post's publish date, if it is after today on the site. */
+export function futureDate(date: string | null): string | null {
+  // "en-CA" formats a date as YYYY-MM-DD.
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  return date && date > today ? date : null;
 }
 
 function sameSite(projectDomain: string | null): boolean {

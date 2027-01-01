@@ -6,7 +6,9 @@ import {
   pullByIssue,
   rankIdeas,
   readIssue,
+  withPull,
 } from "./board";
+import { latestReview } from "./review";
 import type { GithubIssue, GithubPull } from "./github";
 
 function issue(overrides: Partial<GithubIssue> & { names?: string[] } = {}) {
@@ -26,17 +28,25 @@ function pull(overrides: Partial<GithubPull> = {}): GithubPull {
   return {
     number: 2,
     title: "Draft",
-    body: "Closes #1",
     html_url: "https://github.com/acme/site/pull/2",
     state: "open",
     updated_at: "2026-01-01T00:00:00Z",
-    head: { sha: "abc", repo: { full_name: "acme/site" } },
+    head: {
+      ref: "post/1-sample",
+      sha: "abc",
+      repo: { full_name: "acme/site" },
+    },
     ...overrides,
   };
 }
 
 const column = (names: string[], extra = {}) =>
   issue({ names, ...extra }).column;
+
+const brief = (fields: object) =>
+  "```json\n" +
+  JSON.stringify({ version: 1, kind: "new", ...fields }) +
+  "\n```";
 
 describe("post issues", () => {
   it("places issues by state label and lifecycle", () => {
@@ -50,11 +60,14 @@ describe("post issues", () => {
     ).toBeNull();
   });
 
-  it("reads keyword and slug lines, ignoring an unsafe slug", () => {
-    expect(
-      issue({ body: "**Keyword:** web search api\nSlug: /web-search-api/" }),
-    ).toMatchObject({ keyword: "web search api", slug: "web-search-api" });
-    expect(issue({ body: "Slug: ../secrets" }).slug).toBeNull();
+  it("reads the one JSON brief, ignoring the text around it", () => {
+    const body = `Slug: ignored\n${brief({ keyword: "web search api", slug: "/blog/web-search/" })}`;
+    expect(issue({ body })).toMatchObject({
+      keyword: "web search api",
+      slug: "web-search",
+    });
+    expect(issue({ body: `${brief({})}\n${brief({})}` }).brief).toBeNull();
+    expect(issue({ body: brief({ slug: "../secrets" }) }).slug).toBeNull();
   });
 
   it("counts open posts in a state, not small fixes or owner edits", () => {
@@ -62,8 +75,12 @@ describe("post issues", () => {
       countDrafts([
         issue({ names: ["post:drafting"] }),
         issue({ names: ["post:ready"] }),
-        issue({ names: ["post:drafting", "kind:fix"] }),
-        issue({ names: ["post:ready"], body: "Kind: edit" }),
+        issue({ names: ["post:drafting"], body: brief({ kind: "fix" }) }),
+        issue({ names: ["post:ready"], body: brief({ kind: "edit" }) }),
+        withPull(
+          issue({ names: ["post:ready"] }),
+          pull({ state: "closed", merged_at: "2026-01-02T00:00:00Z" }),
+        ),
         issue(),
         issue({ names: ["post:ready"], state: "closed" }),
       ]),
@@ -74,7 +91,11 @@ describe("post issues", () => {
     const fork = pull({
       number: 9,
       updated_at: "2026-02-01T00:00:00Z",
-      head: { sha: "def", repo: { full_name: "someone/site" } },
+      head: {
+        ref: "post/1-other",
+        sha: "def",
+        repo: { full_name: "someone/site" },
+      },
     });
     expect(pullByIssue([fork, pull()], "acme/site").get(1)?.number).toBe(2);
   });
@@ -86,6 +107,29 @@ const saved = (
   keywordDifficulty: number,
   searchVolume: number,
 ) => ({ keyword, intent, keywordDifficulty, searchVolume });
+
+const comment = (login: string, result: string) => ({
+  user: { login },
+  body: `<!-- blog-watcher -->\nReview of commit abc1234: **${result}**\n- PASS links_work: ok\n- FAIL reads_well: long`,
+  created_at: "2026-01-01T00:00:00Z",
+});
+const onlyOwner = async (login: string) => login === "owner";
+
+describe("watcher review", () => {
+  it("takes the newest from an account that can write", async () => {
+    const review = await latestReview(
+      [comment("owner", "fail"), comment("stranger", "pass")],
+      "fff0000",
+      onlyOwner,
+    );
+    expect(review).toMatchObject({
+      author: "owner",
+      passed: false,
+      outdated: true,
+      checks: [{ passed: true }, { passed: false, note: "long" }],
+    });
+  });
+});
 
 describe("rankIdeas", () => {
   it("puts buyer keywords first, then easier, then more searched", () => {
@@ -123,10 +167,13 @@ describe("rankIdeas", () => {
 const note = (date: string) => ({ date, why: date, changed: "x" });
 
 describe("strategy files", () => {
-  it("takes approved topics only and reports a broken file", () => {
+  it("reads approved and published topics and reports a broken file", () => {
     const yaml =
-      "topics:\n  - keyword: a b\n    status: approved\n  - keyword: c d\n    status: idea\n";
-    expect(parseTopics(yaml)).toEqual([{ keyword: "a b", title: null }]);
+      "topics:\n  - primary_query: a b\n    state: approved\n  - primary_query: c d\n    state: idea\n  - primary_query: e f\n    state: published\n    published_slug: /blog/e-f/\n";
+    expect(parseTopics(yaml)).toMatchObject({
+      approved: [{ keyword: "a b" }],
+      published: [{ keyword: "e f", slug: "e-f" }],
+    });
     expect(parseTopics("topics: [")).toBeNull();
   });
 
@@ -135,12 +182,15 @@ describe("strategy files", () => {
       slug: "s",
       rewrites: [
         { ...note("2026-01-01") },
-        { ...note("2026-03-01"), before: { views: 10, clicks: 1 } },
+        {
+          ...note("2026-03-01"),
+          before: { views: 10, clicks: 1, from: "a", to: "b" },
+        },
       ],
     });
     expect(latestRewrite(file)).toMatchObject({
       date: "2026-03-01",
-      before: "views 10, clicks 1",
+      before: "views 10, clicks 1 (a to b)",
     });
   });
 });

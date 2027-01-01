@@ -309,6 +309,14 @@ function Post({ post, onOpen }: { post: PostCard; onOpen: () => void }) {
         {post.check === "ok" ? " · Check passed" : ""}
       </span>
       {post.keyword ? <span className="cp-sub">{post.keyword}</span> : null}
+      {post.briefUnreadable ? (
+        <span className="cp-warn">Brief can’t be read</span>
+      ) : null}
+      {post.scheduledFor ? (
+        <span className="cp-sub">
+          Scheduled for {shortDate(post.scheduledFor)}
+        </span>
+      ) : null}
       {stats ? (
         <dl className="cp-stats">
           <div title="Times shown in Google search, last 28 days">

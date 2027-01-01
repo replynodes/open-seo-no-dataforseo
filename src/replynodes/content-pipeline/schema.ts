@@ -62,7 +62,11 @@ export type PostCard = {
   /** A small fix or an owner edit: not counted as a draft. */
   smallKind: "fix" | "edit" | null;
   keyword: string | null;
+  /** The issue has no brief we can read. */
+  briefUnreadable: boolean;
   liveUrl: string | null;
+  /** Approved, with a publish date still ahead. */
+  scheduledFor: string | null;
   check: "ok" | "problem" | null;
   /** Watching only, when Search Console answered. */
   stats: PageStats | null;
@@ -107,12 +111,21 @@ export type PipelinePost = {
     title: string;
     state: "open" | "merged" | "closed";
   } | null;
-  reviews: {
-    author: string;
-    at: string;
-    verdict: string | null;
-    body: string;
-  }[];
+  briefUnreadable: boolean;
+  scheduledFor: string | null;
+  review:
+    | { status: "unverified" }
+    | {
+        status: "ok";
+        author: string;
+        at: string;
+        passed: boolean;
+        /** The reviewed commit is not the pull request's newest. */
+        outdated: boolean;
+        commit: string;
+        checks: { passed: boolean; name: string; note: string }[];
+      }
+    | null;
   history: { at: string; label: string }[];
   post: {
     title: string;

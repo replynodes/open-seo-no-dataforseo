@@ -31,21 +31,19 @@ const pullSchema = z.object({
   merged_at: z.string().nullish(),
   updated_at: z.string(),
   head: z.object({
+    ref: z.string(),
     sha: z.string(),
     repo: z.object({ full_name: z.string() }).nullish(),
   }),
 });
 export type GithubPull = z.infer<typeof pullSchema>;
 
-const noteSchema = z.object({
+const commentSchema = z.object({
   user: z.object({ login: z.string() }).nullish(),
   body: z.string().nullish(),
-  state: z.string().optional(),
-  author_association: z.string(),
-  submitted_at: z.string().nullish(),
-  created_at: z.string().nullish(),
+  created_at: z.string(),
 });
-export type GithubNote = z.infer<typeof noteSchema>;
+export type GithubComment = z.infer<typeof commentSchema>;
 
 const eventSchema = z.object({
   event: z.string(),
@@ -53,7 +51,7 @@ const eventSchema = z.object({
   label: z.object({ name: z.string() }).nullish(),
 });
 
-const fileSchema = z.object({ filename: z.string(), status: z.string() });
+const permissionSchema = z.object({ permission: z.string() });
 const entrySchema = z.object({ name: z.string(), type: z.string() });
 
 function errorMessage(status: number): string {
@@ -131,14 +129,23 @@ export function createBoardGithub(config: { repo: string; token: string }) {
     getIssue: (number: number) => json(`/issues/${number}`, issueSchema),
     listPulls: () =>
       list("/pulls?state=all&sort=updated&direction=desc", pullSchema, 2),
-    listReviews: (pull: number) =>
-      list(`/pulls/${pull}/reviews`, noteSchema, 1),
     listComments: (issue: number) =>
-      list(`/issues/${issue}/comments`, noteSchema, 1),
+      list(`/issues/${issue}/comments`, commentSchema, 3),
+    /** Whether an account can push; null when GitHub won't tell the token. */
+    async canWrite(login: string): Promise<boolean | null> {
+      try {
+        const found = await json(
+          `/collaborators/${encodeURIComponent(login)}/permission`,
+          permissionSchema,
+        );
+        return found ? ["admin", "write"].includes(found.permission) : false;
+      } catch (error) {
+        if (error instanceof BoardGithubError) return null;
+        throw error;
+      }
+    },
     listEvents: (issue: number) =>
       list(`/issues/${issue}/events`, eventSchema, 1),
-    listPullFiles: (pull: number) =>
-      list(`/pulls/${pull}/files`, fileSchema, 1),
     /** File names in a directory; none when it is missing. */
     async listFiles(path: string): Promise<string[]> {
       const entries = await json(contentsPath(path), z.array(entrySchema));
