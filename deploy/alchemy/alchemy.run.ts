@@ -387,6 +387,7 @@ const dataEnv = {
   OPENROUTER_API_KEY: optionalSecret("OPENROUTER_API_KEY"),
   OPENROUTER_BASE_URL: optionalVar("OPENROUTER_BASE_URL"),
   OPENROUTER_MODEL: optionalVar("OPENROUTER_MODEL"),
+  // replynodes: OpenRouter tracking settings.
   AI_TRACKING_PROVIDER: optionalVar("AI_TRACKING_PROVIDER"),
   OPENROUTER_TRACKING_MODEL_CHATGPT: optionalVar(
     "OPENROUTER_TRACKING_MODEL_CHATGPT",
@@ -402,6 +403,7 @@ const dataEnv = {
   ),
   AGENT_MODEL: optionalVar("AGENT_MODEL"),
   CONTEXT_API_KEY: optionalSecret("CONTEXT_API_KEY"),
+  // replynodes: web research on ReplyNodes.
   REPLYNODES_API_KEY: optionalSecret("REPLYNODES_API_KEY"),
   REPLYNODES_API_URL: optionalVar("REPLYNODES_API_URL"),
   AUTUMN_SECRET_KEY: optionalSecret("AUTUMN_SECRET_KEY"),

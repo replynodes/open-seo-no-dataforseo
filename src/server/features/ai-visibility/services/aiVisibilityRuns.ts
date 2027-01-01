@@ -26,7 +26,11 @@ import { requireConfiguration } from "./aiVisibilityMutation";
 import { aiPromptIsBranded } from "./aiVisibilityMatching";
 import { aiRunView } from "./aiVisibilityResults";
 import { aiCostForAnswers, aiProvider } from "./aiVisibilityCost";
-import { hasAiCollectionAccess } from "./aiVisibilityProviderAccess";
+// replynodes: OpenRouter tracking also counts as a collection provider.
+import {
+  hasAiCollectionAccess,
+  RUN_NEEDS_PROVIDER_MESSAGE,
+} from "@/replynodes/openrouter/access";
 import {
   isWorkflowActive,
   readWorkflowStatus,
@@ -96,7 +100,7 @@ export async function startRun(
   if (!(await hasAiCollectionAccess(trackerEngines(config.tracker))))
     throw new AiVisibilityError(
       "PROVIDER_NOT_CONFIGURED",
-      "An operator must configure DATAFORSEO_API_KEY, or AI_TRACKING_PROVIDER=openrouter with OPENROUTER_API_KEY for ChatGPT, Gemini, Claude and Perplexity, before collection. Google AI Overviews and AI Mode always need DataForSEO. Your saved tracker remains available.",
+      RUN_NEEDS_PROVIDER_MESSAGE,
     );
   const project = await repo.getProject(config.tracker.projectId);
   if (

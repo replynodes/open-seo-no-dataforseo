@@ -3,9 +3,9 @@ import {
   stripSearchParams,
   useNavigate,
 } from "@tanstack/react-router";
-import { FixQueuePage } from "@/client/features/fix-queue/FixQueuePage";
+import { FixQueuePage } from "@/replynodes/fix-queue/FixQueuePage";
 import { pageHead } from "@/client/lib/pageHead";
-import { fixQueueSearchSchema } from "@/types/schemas/search-performance";
+import { fixQueueSearchSchema } from "@/replynodes/fix-queue/schema";
 
 export const Route = createFileRoute("/_app/p/$projectId/fix-queue")({
   head: () => pageHead("Fix Queue"),

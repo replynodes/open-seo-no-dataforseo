@@ -1,5 +1,5 @@
 import { z } from "zod";
-import planJson from "../../../../../content/calendar.json";
+import planJson from "../../../content/calendar.json";
 import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
 import { normalizeKeyword } from "@/shared/keyword-text";
 import { normalizeDomain } from "@/types/schemas/domain";
@@ -7,7 +7,7 @@ import type {
   ContentCalendarKeyword,
   ContentCalendarPost,
   ContentCalendarResult,
-} from "@/types/schemas/contentCalendar";
+} from "@/replynodes/content-calendar/schema";
 
 // The content calendar shows a static publishing plan, content/calendar.json,
 // kept in this repo next to the code. It is information only: nothing here

@@ -12,25 +12,22 @@ import {
 } from "@/server/lib/context/metered-call";
 import { contextPricing } from "@/server/lib/context/pricing";
 import {
-  getBrandProfile as getBrandProfileViaContext,
+  getBrandProfile,
   searchNews,
-  type BrandProfileInput,
 } from "@/server/lib/context/company-research";
 import { searchCompanies } from "@/server/lib/context/company-search";
 import {
   enrichPerson,
   searchPeople,
 } from "@/server/lib/context/people-research";
-import {
-  scrapePage as scrapePageViaContext,
-  type ScrapePageInput,
-} from "@/server/lib/context/scrape-page";
-import { isReplynodesEnabled } from "@/server/lib/replynodes/client";
-import * as replynodes from "@/server/lib/replynodes/web-research";
+import { scrapePage } from "@/server/lib/context/scrape-page";
 import {
   getWebsiteStyleguide,
   researchWeb,
 } from "@/server/lib/context/web-insights";
+// replynodes: five of these tools can run on ReplyNodes.
+import { onReplynodes } from "@/replynodes/web-research";
+import * as replynodes from "@/replynodes/web-research/web-research";
 
 export {
   PREBUILT_PARSERS,
@@ -72,7 +69,7 @@ export type SearchWebInput = {
   includeContent: boolean;
 };
 
-async function searchWebViaContext(
+async function searchWeb(
   customer: BillingCustomerContext,
   input: SearchWebInput,
 ) {
@@ -144,7 +141,7 @@ export type MapWebsiteInput = {
   maxLinks: number;
 };
 
-async function mapWebsiteViaContext(
+async function mapWebsite(
   customer: BillingCustomerContext,
   input: MapWebsiteInput,
 ) {
@@ -210,7 +207,7 @@ export type CrawlWebsiteInput = {
   excludeUrlRegex?: string;
 };
 
-async function crawlWebsiteViaContext(
+async function crawlWebsite(
   customer: BillingCustomerContext,
   input: CrawlWebsiteInput,
 ) {
@@ -254,56 +251,14 @@ async function crawlWebsiteViaContext(
   };
 }
 
-// With REPLYNODES_API_KEY set (self-hosted only), these five tools run on
-// ReplyNodes (replynodes/web-research.ts) and the rest stay on Context.
-
-function searchWeb(customer: BillingCustomerContext, input: SearchWebInput) {
-  return isReplynodesEnabled().then((on) =>
-    on ? replynodes.searchWeb(input) : searchWebViaContext(customer, input),
-  );
-}
-
-function scrapePage(customer: BillingCustomerContext, input: ScrapePageInput) {
-  return isReplynodesEnabled().then((on) =>
-    on ? replynodes.scrapePage(input) : scrapePageViaContext(customer, input),
-  );
-}
-
-function mapWebsite(customer: BillingCustomerContext, input: MapWebsiteInput) {
-  return isReplynodesEnabled().then((on) =>
-    on ? replynodes.mapWebsite(input) : mapWebsiteViaContext(customer, input),
-  );
-}
-
-function crawlWebsite(
-  customer: BillingCustomerContext,
-  input: CrawlWebsiteInput,
-) {
-  return isReplynodesEnabled().then((on) =>
-    on
-      ? replynodes.crawlWebsite(input)
-      : crawlWebsiteViaContext(customer, input),
-  );
-}
-
-function getBrandProfile(
-  customer: BillingCustomerContext,
-  input: BrandProfileInput,
-) {
-  return isReplynodesEnabled().then((on) =>
-    on
-      ? replynodes.getBrandProfile(input)
-      : getBrandProfileViaContext(customer, input),
-  );
-}
-
 export const WebResearchService = {
-  searchWeb,
-  scrapePage,
-  mapWebsite,
-  crawlWebsite,
+  // replynodes: the tools wrapped in onReplynodes can run on ReplyNodes.
+  searchWeb: onReplynodes(searchWeb, replynodes.searchWeb),
+  scrapePage: onReplynodes(scrapePage, replynodes.scrapePage),
+  mapWebsite: onReplynodes(mapWebsite, replynodes.mapWebsite),
+  crawlWebsite: onReplynodes(crawlWebsite, replynodes.crawlWebsite),
   searchNews,
-  getBrandProfile,
+  getBrandProfile: onReplynodes(getBrandProfile, replynodes.getBrandProfile),
   searchCompanies,
   searchPeople,
   enrichPerson,

@@ -1,14 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
-import { buildFixQueue } from "@/server/features/gsc/fixQueue";
+import { buildFixQueue } from "@/replynodes/fix-queue/fixQueue";
 import {
   GSC_API_MAX_ROW_LIMIT,
   resolveDateRange,
 } from "@/server/features/gsc/searchAnalytics";
 import { previousPeriod } from "@/server/features/gsc/searchPerformanceReport";
 import { GscService } from "@/server/features/gsc/services/GscService";
-import { requireProjectContext } from "@/serverFunctions/middleware";
+import { requireProjectRead } from "@/serverFunctions/middleware";
 import { withGscConnection } from "@/server/features/gsc/services/searchPerformance";
-import { fixQueueInputSchema } from "@/types/schemas/search-performance";
+import { fixQueueInputSchema } from "@/replynodes/fix-queue/schema";
 
 // Pages per period; a page past it is compared as unknown.
 const FIX_QUEUE_PAGE_ROW_LIMIT = 1000;
@@ -20,7 +20,7 @@ const FIX_QUEUE_PAGE_ROW_LIMIT = 1000;
  * Console calls, all first-party GSC data, free.
  */
 export const getFixQueue = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(fixQueueInputSchema)
   .handler(async ({ data, context }) => {
     const { startDate, endDate } = resolveDateRange({

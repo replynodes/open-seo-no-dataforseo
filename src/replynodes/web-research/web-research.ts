@@ -12,7 +12,10 @@ import type {
   SearchWebInput,
 } from "@/server/lib/context/web-research";
 import { AppError } from "@/server/lib/errors";
-import { parseReplynodes, replynodesGet } from "@/server/lib/replynodes/client";
+import {
+  parseReplynodes,
+  replynodesGet,
+} from "@/replynodes/web-research/client";
 
 // The web research tools on ReplyNodes. The response shapes follow
 // https://api.replynodes.com/v1/capabilities. Each function returns what its

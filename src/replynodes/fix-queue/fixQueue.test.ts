@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFixQueue } from "@/server/features/gsc/fixQueue";
+import { buildFixQueue } from "@/replynodes/fix-queue/fixQueue";
 
 const row = (
   keys: string[],

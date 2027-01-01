@@ -33,6 +33,7 @@ vi.mock("cloudflare:workflows", () => ({
 vi.mock("@/db", () => ({ db: testDb.db }));
 vi.mock("@/db/runBatch", () => ({ runBatch: testDb.runBatch }));
 vi.mock("@/server/lib/runtime-env", () => ({
+  // replynodes: collection asks whether OpenRouter tracking is on.
   getOptionalEnvValue: async () => undefined,
   isEveryAppServerAuthMode: async () => false,
   isHostedServerAuthMode: async () => false,

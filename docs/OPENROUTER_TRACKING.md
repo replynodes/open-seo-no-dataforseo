@@ -17,6 +17,7 @@ Restart OpenSEO, open **Prompt Tracking → Tracking settings** and pick engines
 
 - **Covered:** ChatGPT, Gemini, Claude and Perplexity prompt tracking, manual and scheduled.
 - **Not covered:** Google AI Overviews and AI Mode have no model to ask, so they still need DataForSEO. Keyword research, backlinks, domain overview, rank tracking and Prompt Explorer also still use DataForSEO.
+- **Prompt Research** still asks ChatGPT through DataForSEO or Cloro.
 - **Self-hosted only.** The mode is ignored on hosted and Every App deployments.
 - **Answers differ from the consumer apps.** These are model API answers with web search, not what the ChatGPT or Gemini app shows. Use them to track your trend over time.
 - **Billing.** OpenRouter bills you at its model prices. The cost estimate in the app still shows DataForSEO prices and says so.

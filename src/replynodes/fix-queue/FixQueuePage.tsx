@@ -26,8 +26,8 @@ import {
   nextSort,
   sortRows,
 } from "@/client/features/search-performance/tableParts";
-import type { FixReason } from "@/server/features/gsc/fixQueue";
-import { getFixQueue } from "@/serverFunctions/fixQueue";
+import type { FixReason } from "@/replynodes/fix-queue/fixQueue";
+import { getFixQueue } from "@/replynodes/fix-queue/serverFunctions";
 import {
   SEARCH_PERFORMANCE_RANGES,
   type SearchPerformanceDateRange,

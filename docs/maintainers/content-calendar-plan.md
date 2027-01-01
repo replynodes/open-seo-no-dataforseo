@@ -8,5 +8,5 @@ the site repo.
   date changes there, the agent that merged it also opens a PR here that adds
   or updates the entry (date, slug, title, and the target keyword when known).
 - Ideas with a date but no post yet go in with `"status": "planned"`.
-- `src/server/features/content-calendar/plan.test.ts` checks the dates and
+- `src/replynodes/content-calendar/plan.test.ts` checks the dates and
   slugs.

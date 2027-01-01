@@ -239,7 +239,7 @@ export function parseLlmResponseAnswer(
 }
 
 /** Postgres text columns reject NUL, which scraped answers and titles can carry. */
-export function withoutNul(text: string): string {
+function withoutNul(text: string): string {
   return text.replaceAll("\0", "");
 }
 
@@ -283,7 +283,7 @@ function citationPill(label: string, url: string): boolean {
 }
 
 /** Safe, de-duplicated cited URLs with tracking parameters removed. */
-export function citationsFrom(list: unknown[]): AiCitation[] {
+function citationsFrom(list: unknown[]): AiCitation[] {
   const citations = new Map<string, AiCitation>();
   for (const item of list) {
     const source = sourceSchema.safeParse(item);

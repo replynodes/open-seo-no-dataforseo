@@ -2,8 +2,9 @@ import { groupBy } from "remeda";
 import { NonRetryableError } from "cloudflare:workflows";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { MAX_TASKS_PER_POST } from "@/server/lib/dataforseo";
-import { modelApiEnginePredicate } from "@/server/lib/openrouter-tracking";
 import { creditsForProviderUsd } from "@/shared/billing";
+// replynodes: OpenRouter tracking moves engines into the model batches.
+import { modelApiEnginePredicate } from "@/replynodes/openrouter/tracking";
 import {
   AI_LIVE_ANSWERS_PER_STEP,
   AI_SEARCH_ATTEMPTS,
@@ -32,9 +33,8 @@ import { recordAiRunOutcome } from "./aiVisibilityRunOutcome";
  * and first checks collect live answers so the user sees results sooner.
  * Scheduled and large runs use the cheaper standard queue, which finishes them
  * faster (see aiRunIsQueued). Claude and Perplexity have no
- * LLM Scraper, so every run asks their model API (`modelBatches`), as do all
- * model engines with OpenRouter tracking. startRun checked credits before the
- * run was created.
+ * LLM Scraper, so every run asks their model API (`modelBatches`). startRun
+ * checked credits before the run was created.
  */
 export async function prepareAiRun(
   runId: string,
@@ -70,7 +70,7 @@ export async function prepareAiRun(
     tag: row.id,
     engine: row.engine,
   }));
-  const usesModelApi = await modelApiEnginePredicate();
+  const usesModelApi = await modelApiEnginePredicate(); // replynodes:
   const modelBatches = engineBatches(
     tasks.filter((task) => usesModelApi(task.engine)),
     AI_LIVE_ANSWERS_PER_STEP,

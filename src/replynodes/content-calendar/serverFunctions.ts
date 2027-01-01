@@ -1,10 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { ContentCalendarService } from "@/server/features/content-calendar/services/ContentCalendarService";
-import { requireProjectContext } from "@/serverFunctions/middleware";
-import { contentCalendarProjectSchema } from "@/types/schemas/contentCalendar";
+import { ContentCalendarService } from "@/replynodes/content-calendar/ContentCalendarService";
+import { requireProjectRead } from "@/serverFunctions/middleware";
+import { contentCalendarProjectSchema } from "@/replynodes/content-calendar/schema";
 
 export const getContentCalendar = createServerFn({ method: "GET" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(contentCalendarProjectSchema)
   .handler(async ({ context }) => {
     const domain: unknown = context.project.domain;

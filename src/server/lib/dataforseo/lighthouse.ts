@@ -1,6 +1,5 @@
 import {
   dataforseoPostResponse,
-  fillTregCost,
   readDataforseoText,
 } from "@/server/lib/dataforseo/core";
 import {
@@ -72,7 +71,6 @@ export async function fetchLighthouseResult(input: {
       await readDataforseoText(response),
     ) as DataforseoResponseLike<DataforseoTaskLike>;
     applyTregLiveCost(response, body);
-    fillTregCost(response, body);
     warnIfUpstreamResponseFailed(body, LIGHTHOUSE_PATH);
     // Build the metering envelope before parsing. The provider has already
     // charged a successful task, so a malformed payload must carry its
