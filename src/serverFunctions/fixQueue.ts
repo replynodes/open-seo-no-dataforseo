@@ -7,7 +7,7 @@ import {
 import { previousPeriod } from "@/server/features/gsc/searchPerformanceReport";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
-import { withGscConnection } from "@/server/features/gsc/withGscConnection";
+import { withGscConnection } from "@/server/features/gsc/services/searchPerformance";
 import { fixQueueInputSchema } from "@/types/schemas/search-performance";
 
 // Pages per period; a page past it is compared as unknown.

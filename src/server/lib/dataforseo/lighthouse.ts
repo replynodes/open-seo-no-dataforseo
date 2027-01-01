@@ -18,6 +18,7 @@ import {
   type LighthouseStrategy,
 } from "@/server/lib/dataforseoLighthousePayload";
 import type { StoredLighthousePayload } from "@/server/lib/lighthouseStoredPayload";
+import { applyTregLiveCost } from "@/server/lib/dataforseo/treg";
 
 const LIGHTHOUSE_PATH = "/v3/on_page/lighthouse/live/json";
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -70,6 +71,7 @@ export async function fetchLighthouseResult(input: {
     const body = JSON.parse(
       await readDataforseoText(response),
     ) as DataforseoResponseLike<DataforseoTaskLike>;
+    applyTregLiveCost(response, body);
     fillTregCost(response, body);
     warnIfUpstreamResponseFailed(body, LIGHTHOUSE_PATH);
     // Build the metering envelope before parsing. The provider has already

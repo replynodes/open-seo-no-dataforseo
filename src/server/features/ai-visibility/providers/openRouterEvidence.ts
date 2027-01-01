@@ -1,25 +1,10 @@
-import {
-  askOpenRouter,
-  type OpenRouterAnswer,
-  type OpenRouterTrackingEngine,
-} from "@/server/lib/openrouter-tracking";
+import type { OpenRouterAnswer } from "@/server/lib/openrouter-tracking";
 import {
   citationsFrom,
   markdownToText,
   withoutNul,
   type ParsedAiAnswer,
-} from "./dataforseoEvidence";
-
-/** Asks one prompt through OpenRouter and normalizes the answer. */
-export async function collectOpenRouterAnswer(
-  engine: OpenRouterTrackingEngine,
-  prompt: string,
-  maxOutputTokens: number,
-): Promise<ParsedAiAnswer> {
-  return parseOpenRouterAnswer(
-    await askOpenRouter(engine, prompt, maxOutputTokens),
-  );
-}
+} from "./aiEvidence";
 
 /**
  * Normalize one OpenRouter answer into the shape every provider saves. Cited
